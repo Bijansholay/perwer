@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+# PIN THESE to card["versions"] from the artifact:
+# scikit-learn==
+# lightgbm==
+# pandas==
+# numpy==
+# joblib==

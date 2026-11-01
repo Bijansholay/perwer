@@ -1,0 +1,1 @@
+Copy core.py from the handover package into backend/app/ and remove any streamlit imports.

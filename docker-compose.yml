@@ -1,0 +1,6 @@
+services:
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      MODEL_PATH: models/mast_warning_model.joblib
