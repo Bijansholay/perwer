@@ -1,6 +1,37 @@
 services:
-  api:
-    build: ./backend
-    ports: ["8000:8000"]
+  db:
+    image: postgres:16-alpine
     environment:
-      MODEL_PATH: models/mast_warning_model.joblib
+      POSTGRES_DB: mast_warning
+      POSTGRES_USER: ${POSTGRES_USER:-mast}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mast-local-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mast} -d mast_warning"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH: /app/models/mast_warning_model.joblib
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mast}:${POSTGRES_PASSWORD:-mast-local-password}@db:5432/mast_warning
+      API_KEY: ${API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      STORE_UPLOADS: ${STORE_UPLOADS:-false}
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
+    volumes:
+      - uploads:/app/storage/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  uploads:

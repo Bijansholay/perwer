@@ -1,0 +1,91 @@
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+from app.config import settings
+from app.engine import load_artifact
+
+DATA_FILE = Path(__file__).parent / "data" / "demo_data.csv"
+
+
+def _upload(client):
+    with DATA_FILE.open("rb") as file:
+        return client.post("/api/v1/score", files={"file": ("demo_data.csv", file, "text/csv")})
+
+
+def test_score_upload_and_persisted_site_detail(client):
+    response = _upload(client)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    raw_rows = DATA_FILE.read_text(encoding="utf-8-sig").splitlines()
+    distinct_sites = {line.split(",", 1)[0] for line in raw_rows[1:]}
+
+    assert body["summary"]["sites"] == len(distinct_sites)
+    assert body["model"]["demo"] is True
+    assert body["sites"]
+    assert all(site["risk_level"] in {"High", "Elevated", "Normal"} for site in body["sites"])
+    assert all(0 <= site["risk_score_pct"] <= 100 for site in body["sites"])
+    json.dumps(body, allow_nan=False)
+
+    run_response = client.get(f"/api/v1/runs/{body['run_id']}")
+    assert run_response.status_code == 200
+    assert len(run_response.json()["sites"]) == body["summary"]["sites"]
+
+    site_id = body["sites"][0]["site"]
+    detail_response = client.get(f"/api/v1/runs/{body['run_id']}/sites/{site_id}")
+    assert detail_response.status_code == 200
+    detail = detail_response.json()
+    assert detail["drivers"]
+    assert detail["shares"]
+    assert detail["history"]["dates"]
+    assert detail["checklist"]
+    assert detail["demo"] is True
+
+
+def test_scoring_is_deterministic(client):
+    first = _upload(client)
+    second = _upload(client)
+    assert first.status_code == second.status_code == 200
+    first_scores = [(row["site"], row["risk_score_pct"]) for row in first.json()["sites"]]
+    second_scores = [(row["site"], row["risk_score_pct"]) for row in second.json()["sites"]]
+    assert first_scores == second_scores
+
+
+def test_template_download_has_training_columns(client):
+    response = client.get("/api/v1/template")
+    assert response.status_code == 200
+    assert "attachment" in response.headers["content-disposition"]
+    assert "IHS Site ID" in response.text.splitlines()[0]
+    assert "Day" in response.text.splitlines()[0]
+
+
+def test_configured_api_key_is_required(client, monkeypatch):
+    monkeypatch.setattr(settings, "api_key", "test-secret")
+    assert client.get("/api/v1/meta").status_code == 401
+    assert client.get("/api/v1/meta", headers={"X-API-Key": "test-secret"}).status_code == 200
+    assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "expected_code"),
+    [
+        ("missing-day.csv", b"IHS Site ID,SiteDown H\nX,0\n", "MISSING_COLUMNS"),
+        ("bad-date.csv", b"IHS Site ID,Day\nX,not-a-date\n", "BAD_DATES"),
+        ("wrong.txt", b"IHS Site ID,Day\nX,01/06/2026\n", "UNSUPPORTED_FILE"),
+    ],
+)
+def test_upload_validation_errors_use_api_error_shape(client, filename, content, expected_code):
+    response = client.post("/api/v1/score", files={"file": (filename, content, "text/csv")})
+    assert response.status_code in {415, 422}
+    assert response.json()["error"]["code"] == expected_code
+
+
+def test_future_date_upload_is_rejected(client):
+    fmt = load_artifact()["cfg"]["date_format"]
+    future = (date.today() + timedelta(days=5)).strftime(fmt)
+    content = f"IHS Site ID,Day\nX,{future}\n".encode()
+    response = client.post("/api/v1/score", files={"file": ("future.csv", content, "text/csv")})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "FUTURE_DATES"

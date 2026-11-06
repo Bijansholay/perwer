@@ -1,0 +1,3 @@
+# Install this extra only when the selected model or artifact requires CatBoost.
+-r requirements.txt
+catboost==1.2.10
