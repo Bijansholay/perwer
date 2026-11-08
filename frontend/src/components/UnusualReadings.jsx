@@ -1,4 +1,5 @@
 export default function UnusualReadings({ readings = [] }) {
+  if (!readings.length) return null;
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -15,7 +16,7 @@ export default function UnusualReadings({ readings = [] }) {
             ))}</tbody>
           </table>
         </div>
-      ) : <p className="muted">No readings crossed the model's unusual-behaviour threshold.</p>}
+      ) : null}
     </section>
   );
 }

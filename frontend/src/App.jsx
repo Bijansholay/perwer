@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getHealth, getMeta, getModelCard, getSite, listRuns, scoreFile } from './api/client.js';
+import { getHealth, getMeta, getModelCard, getRun, getSite, listRuns, scoreFile } from './api/client.js';
 import ModelCard from './pages/ModelCard.jsx';
 import SingleSite from './pages/SingleSite.jsx';
 import Watchlist from './pages/Watchlist.jsx';
@@ -21,7 +21,7 @@ export default function App() {
       if (metaResult.status === 'fulfilled') setMeta(metaResult.value);
       if (cardResult.status === 'fulfilled') setCard(cardResult.value);
       if (runsResult.status === 'fulfilled') setRuns(runsResult.value.runs || []);
-      const failed = [healthResult, metaResult, cardResult, runsResult].find((result) => result.status === 'rejected');
+      const failed = [metaResult, cardResult, runsResult].find((result) => result.status === 'rejected');
       if (failed) setError(failed.reason.message);
     });
   }, []);
@@ -74,12 +74,12 @@ export default function App() {
         <span className={`status-pill status-${apiStatus}`}><i /> API {apiStatus}</span>
       </header>
 
-      {card?.demo && <div className="demo-banner">Demo model: trained on invented data. Do not use these predictions operationally.</div>}
+      {(meta?.demo ?? card?.demo) && <div className="demo-banner">Model trained on invented data. Not for real decisions.</div>}
       {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError('')}>Dismiss</button></div>}
 
       <main>
-        {page === 'model' ? <ModelCard card={card} /> : page === 'site' ? (
-          <SingleSite detail={siteDetail} busy={busy} onBack={() => setPage('watchlist')} />
+        {page === 'model' ? <ModelCard card={card} meta={meta} /> : page === 'site' ? (
+          <SingleSite detail={siteDetail} busy={busy} meta={meta} onBack={() => setPage('watchlist')} />
         ) : (
           <Watchlist
             meta={meta}

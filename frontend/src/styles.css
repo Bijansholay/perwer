@@ -274,13 +274,7 @@ main {
   letter-spacing:-.7px
 }
 
-.stat-high strong {
-  color:#b3312b
-}
-
-.stat-elevated strong {
-  color:#b46b08
-}
+.stat-card[style*="--stat-color"] strong { color:var(--stat-color) }
 
 .panel-heading {
   display:flex;
@@ -346,26 +340,45 @@ td:first-child small {
   display:inline-flex;
   padding:5px 9px;
   border-radius:999px;
-  background:#e6f2e7;
-  color:#26713b;
+  background:color-mix(in srgb,var(--risk-color,#334155) 14%,white);
+  color:var(--risk-color,#334155);
+  border:1px solid color-mix(in srgb,var(--risk-color,#334155) 35%,white);
   font-size:11px;
   font-weight:750
 }
 
-.risk-high {
-  background:#fde7e3;
-  color:#a32c22
-}
 
-.risk-elevated {
-  background:#fff0d6;
-  color:#98600a
-}
-
-.risk-normal {
-  background:#e7f3e8;
-  color:#26713b
-}
+.filters { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0 0 16px }
+.filters label { display:grid; gap:5px; color:#65746a; font-size:11px; font-weight:700 }
+.filters input,.filters select { min-height:38px; min-width:150px; border:1px solid #d8e0d8; border-radius:8px; padding:8px 10px; background:#fff; color:#18231e; font:inherit }
+.filters input { min-width:210px }
+.empty-state { padding:16px 10px }
+.help-details { margin-top:12px; color:#286b43; font-size:12px }
+.help-details summary { cursor:pointer; font-weight:700 }
+.help-details p { max-width:520px; margin-top:8px!important; line-height:1.6 }
+.site-risk-heading { display:flex; align-items:center; gap:14px; color:#66766d; font-size:13px }
+.site-risk-heading .risk-badge { font-size:16px; padding:9px 15px }
+.site-risk-prominent .risk-badge { font-size:20px; padding:12px 19px; letter-spacing:.01em }
+.detail-caption { border-left:3px solid #d8e5d6; padding:18px 22px; align-self:center; line-height:1.6 }
+.detail-caption p:last-child { margin:0 }
+.score-caption { margin-top:12px!important; max-width:380px; line-height:1.5 }
+.action-panel h2 { max-width:900px; line-height:1.4 }
+.validation-context { background:#f7faf6 }
+.driver-legend { display:flex; gap:12px; font-size:11px; color:#68766e }
+.driver-legend span { display:inline-flex; align-items:center; gap:5px }
+.driver-legend i { display:inline-block; width:9px; height:9px; border-radius:50%; background:#66a678 }
+.driver-legend .legend-negative { background:#d98a63 }
+.checklist label { display:flex; gap:10px; align-items:flex-start; cursor:pointer }
+.checklist input { margin-top:4px; accent-color:#1e603c }
+.trend-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+.trend-card { min-width:0; padding:13px; border:1px solid #edf0ec; border-radius:10px }
+.trend-title,.trend-dates { display:flex; justify-content:space-between; gap:8px; font-size:11px }
+.trend-title span,.trend-dates { color:#718078 }
+.trend-card svg { display:block; width:100%; height:135px; margin-top:8px; overflow:visible }
+.trend-card circle { fill:#287147 }
+.trend-line { fill:none; stroke:#287147; stroke-width:1.8; vector-effect:non-scaling-stroke }
+.chart-axis { stroke:#dfe6df; stroke-width:.7; vector-effect:non-scaling-stroke }
+.version-inline { font-size:13px; line-height:1.7; overflow-wrap:anywhere }
 
 .warning-list,.note-box {
   padding:13px 15px;
@@ -613,6 +626,13 @@ footer {
   .detail-score {
     grid-column:auto
   }
+
+  .filters { align-items:stretch; flex-direction:column }
+  .filters input,.filters select { width:100% }
+  .trend-grid { grid-template-columns:1fr }
+  .site-risk-heading { align-items:flex-start; flex-direction:column }
+  .panel-heading { align-items:flex-start; flex-direction:column }
+  .driver-legend { flex-wrap:wrap }
 
   .panel,.upload-card {
     padding:18px

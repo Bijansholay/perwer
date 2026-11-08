@@ -31,6 +31,7 @@ _LEVELS = [
 _LIMITS = [
     "Sees daily totals only; it cannot identify the cause or exact time of a future outage.",
     "Risk levels are relative to the model's own validation history and are not guarantees.",
+    "Rare outage events mean scores can be wrong, including for sites that appear low risk.",
 ]
 
 

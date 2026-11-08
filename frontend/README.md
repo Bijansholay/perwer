@@ -13,7 +13,7 @@ Use `npm ci` when installing from the committed lockfile in CI or a clean checko
 
 Start the backend separately from `../backend` (`uvicorn app.main:app --reload`). Vite proxies `/api` and `/health` to `http://127.0.0.1:8000`. Open `http://localhost:5173`.
 
-For a separate API host, set `VITE_API_BASE_URL` to its `/api/v1` URL before building. Do not put a private API key in frontend variables: browser bundles are public. Use a backend proxy to attach a server-side API key in deployed environments.
+For a separate API host, set `VITE_API_URL` to its origin (for example, `http://localhost:8000`) before building. `VITE_API_BASE_URL` remains supported for deployments that already provide the full `/api/v1` URL. If the API requires a key, `VITE_API_KEY` sends it as `X-API-Key`; Vite variables are embedded in the public browser bundle, so use a backend proxy for private production keys.
 
 ## Source layout
 
