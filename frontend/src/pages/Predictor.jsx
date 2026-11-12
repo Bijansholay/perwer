@@ -7,7 +7,7 @@ function Stat({ label, value, level, meta }) {
   return <div className="stat-card" style={color ? { '--stat-color': color } : undefined}><span>{label}</span><strong>{value ?? '—'}</strong></div>;
 }
 
-export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSelect, onOpenRun }) {
+export default function Predictor({ meta, run, runs = [], busy, onUpload, onSelect, onOpenRun }) {
   const [riskFilter, setRiskFilter] = useState('All');
   const [unusualFilter, setUnusualFilter] = useState('All');
   const [query, setQuery] = useState('');

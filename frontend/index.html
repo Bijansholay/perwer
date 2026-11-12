@@ -2,12 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#102820" />
-    <title>Mast Power Watchlist</title>
+
+    <title>Perwer | Mast Power Early-Warning System</title>
+
+    <link rel="stylesheet" href="./src/output.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+
   </head>
-  <body>
+  <body 
+    class="text-perwer-dark font-body antialiased min-h-screen"
+    style="
+      background-color: #fafafa;
+      background-image: 
+        linear-gradient(to right, rgba(94, 124, 10, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(94, 124, 10, 0.15) 1px, transparent 1px);
+      background-size: 40px 40px;
+    "
+  >
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
+

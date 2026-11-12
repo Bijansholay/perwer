@@ -5,7 +5,7 @@ import SharesChart from '../components/SharesChart.jsx';
 import TrendCharts from '../components/TrendCharts.jsx';
 import UnusualReadings from '../components/UnusualReadings.jsx';
 
-export default function SingleSite({ detail, busy, onBack, meta }) {
+export default function WatchlistTable({ detail, busy, onBack, meta }) {
   if (busy && !detail) return <p className="loading">Loading site explanation…</p>;
   if (!detail) return <section className="panel"><p>No site selected.</p><button className="button-secondary" onClick={onBack}>Back to watchlist</button></section>;
   return <div className="page-stack">

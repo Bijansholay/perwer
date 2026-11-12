@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getHealth, getMeta, getModelCard, getRun, getSite, listRuns, scoreFile } from './api/client.js';
 import ModelCard from './pages/ModelCard.jsx';
-import SingleSite from './pages/SingleSite.jsx';
-import Watchlist from './pages/Watchlist.jsx';
+import Predictor from './pages/Predictor.jsx'; 
+import WatchlistTable from './pages/WatchlistTable.jsx'; 
+import Navbar from './components/Navbar.jsx';
 
 export default function App() {
   const [meta, setMeta] = useState(null);
@@ -10,7 +11,7 @@ export default function App() {
   const [runs, setRuns] = useState([]);
   const [run, setRun] = useState(null);
   const [siteDetail, setSiteDetail] = useState(null);
-  const [page, setPage] = useState('watchlist');
+  const [page, setPage] = useState('predict'); // Default landing page
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [apiStatus, setApiStatus] = useState('checking');
@@ -37,7 +38,7 @@ export default function App() {
       const nextRun = await scoreFile(file);
       setRun(nextRun);
       setSiteDetail(null);
-      setPage('watchlist');
+      setPage('watchlist'); // Switch to watchlist table view after successful scoring
       await refreshRuns();
     } catch (err) {
       setError(err.message);
@@ -52,7 +53,7 @@ export default function App() {
     setError('');
     try {
       setSiteDetail(await getSite(run.run_id, site.site));
-      setPage('site');
+      setPage('site'); // switches to detailed single site drill-down view
     } catch (err) {
       setError(err.message);
     } finally {
@@ -60,33 +61,18 @@ export default function App() {
     }
   }
 
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#watchlist" onClick={() => setPage('watchlist')}>
-          <span className="brand-mark">M</span>
-          <span><strong>Mast Power</strong><small>Early-warning watchlist</small></span>
-        </a>
-        <nav aria-label="Main navigation">
-          <button className={page !== 'model' ? 'nav-active' : ''} onClick={() => setPage('watchlist')}>Watchlist</button>
-          <button className={page === 'model' ? 'nav-active' : ''} onClick={() => setPage('model')}>Model card</button>
-        </nav>
-        <span className={`status-pill status-${apiStatus}`}><i /> API {apiStatus}</span>
-      </header>
-
-      {(meta?.demo ?? card?.demo) && <div className="demo-banner">Model trained on invented data. Not for real decisions.</div>}
-      {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError('')}>Dismiss</button></div>}
-
-      <main>
-        {page === 'model' ? <ModelCard card={card} meta={meta} /> : page === 'site' ? (
-          <SingleSite detail={siteDetail} busy={busy} meta={meta} onBack={() => setPage('watchlist')} />
-        ) : (
-          <Watchlist
-            meta={meta}
+  // Determine what view to render based on `page` state
+  const renderContent = () => {
+    switch (page) {
+      case 'model':
+        return <ModelCard card={card} meta={meta} />;
+      case 'watchlist':
+        return (
+          <WatchlistTable
             run={run}
             runs={runs}
             busy={busy}
-            onUpload={handleUpload}
+            meta={meta}
             onSelect={selectSite}
             onOpenRun={async (runId) => {
               try {
@@ -96,9 +82,54 @@ export default function App() {
               } catch (err) { setError(err.message); }
             }}
           />
-        )}
+        );
+      case 'site':
+        // Detailed single site view
+        return <WatchlistTable detail={siteDetail} busy={busy} meta={meta} onBack={() => setPage('watchlist')} />;
+      case 'predict':
+      default:
+        return (
+          <Predictor
+            meta={meta}
+            run={run}
+            runs={runs}
+            busy={busy}
+            onUpload={handleUpload}
+            onSelect={selectSite}
+          />
+        );
+    }
+  };
+
+  return (
+    <div className="app-shell min-h-screen flex flex-col">
+      {/* Navbar with connected state updater & user name */}
+      <Navbar page={page} setPage={setPage} apiStatus={apiStatus} />
+
+      {error && 
+        <div className="max-w-7xl mx-auto w-full px-4 mt-4">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center justify-between" role="alert">
+            <span className="text-sm font-medium">{error}</span>
+            <button onClick={() => setError('')} className="text-xs bg-red-100 hover:bg-red-200 px-2.5 py-1 rounded-lg font-semibold">Dismiss</button>
+          </div>
+        </div>
+      }
+
+      <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {renderContent()}
       </main>
-      <footer>Daily operational data · next-day outage risk · API v1</footer>
+
+      <footer className="py-6 border-t border-gray-200 text-center text-xs text-gray-500">
+        {
+          (meta?.demo ?? card?.demo) && 
+          <div className="max-w-7xl mx-auto px-4 mb-2">
+            <div className="inline-block bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 rounded-full font-medium">
+              ⚠️ Model trained on invented data. Not for real decisions.
+            </div>
+          </div>
+        }
+        <p>Daily operational data · next-day outage risk · Perwer AI Engine by 3ree Innovations</p>
+      </footer>
     </div>
   );
 }
