@@ -30,6 +30,8 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+For local tests and test-client tooling, also install `pip install -r requirements-dev.txt`. The Docker image installs only production dependencies.
+
 The API listens at `http://127.0.0.1:8000`. Interactive OpenAPI docs are at `/docs`. Local SQLite data is stored in `mast_warning.db`.
 
 To use another database or model file, set `DATABASE_URL` or `MODEL_PATH` in `.env`. PostgreSQL URLs using either `postgresql://` or `postgres://` are automatically routed through psycopg 3. Run `alembic upgrade head` after changing the database URL.
@@ -156,7 +158,7 @@ python -c 'from app.db import cleanup_old_runs; print(cleanup_old_runs())'
 
 ## Tests
 
-Run the suite from this directory:
+Run the suite from this directory after installing `requirements-dev.txt`:
 
 ```bash
 pytest -q

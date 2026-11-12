@@ -36,7 +36,8 @@ def _installed_version(name: str) -> str | None:
 
 
 def _compare_versions(artifact: dict[str, Any]) -> list[str]:
-    expected = artifact.get("card", {}).get("versions", {})
+    card = artifact.get("card", {})
+    expected = card.get("versions", {})
     if not isinstance(expected, dict):
         return ["Model card versions are not a mapping; installed versions could not be compared."]
 
@@ -44,10 +45,20 @@ def _compare_versions(artifact: dict[str, Any]) -> list[str]:
     for name, expected_version in expected.items():
         actual = _installed_version(str(name))
         if actual is None:
+            if str(name).lower() == "catboost" and "catboost" not in str(card.get("selected_model", "")).lower():
+                continue
             warnings.append(f"{name}: artifact expects {expected_version}, but the package is not installed.")
+        elif str(name).lower() == "python" and _same_major_minor(actual, expected_version):
+            continue
         elif str(actual) != str(expected_version):
             warnings.append(f"{name}: artifact expects {expected_version}, installed version is {actual}.")
     return warnings
+
+
+def _same_major_minor(actual: Any, expected: Any) -> bool:
+    actual_parts = str(actual).split(".")
+    expected_parts = str(expected).split(".")
+    return len(actual_parts) >= 2 and len(expected_parts) >= 2 and actual_parts[:2] == expected_parts[:2]
 
 
 def load_artifact() -> dict[str, Any]:

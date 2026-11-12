@@ -11,6 +11,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY requirements.txt ./requirements.txt
+# The production image intentionally installs runtime requirements only; test tools are in requirements-dev.txt.
 RUN pip install --no-cache-dir --retries 10 --timeout 300 -r requirements.txt
 
 RUN useradd --system --create-home --uid 10001 appuser \
