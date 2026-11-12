@@ -28,6 +28,7 @@ services:
       RETENTION_DAYS: ${RETENTION_DAYS:-90}
     volumes:
       - uploads:/app/storage/uploads
+      - ./backend/models:/app/models:ro
     depends_on:
       db:
         condition: service_healthy

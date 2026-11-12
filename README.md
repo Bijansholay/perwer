@@ -13,9 +13,12 @@ The current model artifact is marked `demo: true` and was trained on invented da
 From the repository root:
 
 ```bash
+cp /path/to/trusted/mast_warning_model.joblib backend/models/mast_warning_model.joblib
 cp backend/.env.example .env
 docker compose up --build
 ```
+
+Place the trusted model artifact at `backend/models/mast_warning_model.joblib` before starting; it is not included in the repository or Docker image.
 
 Open the web app at <http://localhost:8080>. The API is available at <http://localhost:8000>; API docs are at <http://localhost:8000/docs>. PostgreSQL data persists in a Docker volume. If a nonempty `API_KEY` is set in `.env`, nginx injects it when proxying browser API requests; the key is not included in the browser bundle.
 

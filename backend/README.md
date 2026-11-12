@@ -14,6 +14,8 @@ The model artifact currently has `demo: true` and was trained on invented data. 
 
 Model-sensitive dependencies are pinned to the artifact's required versions in `requirements.txt`. CatBoost is an optional extra in `requirements-catboost.txt`; install it only if the selected artifact requires it. Only load artifacts from the trusted training pipeline. Joblib artifacts are Python pickles.
 
+Copy the trusted artifact to `models/mast_warning_model.joblib` before starting the API. The API exits with a clear error when the configured artifact is missing; the artifact is not committed or copied into the Docker image.
+
 On macOS, a native LightGBM install may need the OpenMP runtime: install it with `brew install libomp`. The Docker image installs Linux `libgomp1` instead.
 
 ## Run locally with SQLite
@@ -30,6 +32,8 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+The local API expects `backend/models/mast_warning_model.joblib` unless `MODEL_PATH` is set to another available artifact.
+
 For local tests and test-client tooling, also install `pip install -r requirements-dev.txt`. The Docker image installs only production dependencies.
 
 The API listens at `http://127.0.0.1:8000`. Interactive OpenAPI docs are at `/docs`. Local SQLite data is stored in `mast_warning.db`.
@@ -42,6 +46,7 @@ Run the monorepo Compose stack from the repository root:
 
 ```bash
 cp backend/.env.example .env
+cp /path/to/trusted/mast_warning_model.joblib backend/models/mast_warning_model.joblib
 docker compose up --build
 ```
 
