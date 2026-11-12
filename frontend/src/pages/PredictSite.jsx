@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { explainRows, getManualForm, getSite, scoreFile } from '../api/client.js';
-import SingleSite from './SingleSite.jsx';
+import WatchlistTable from './WatchlistTable.jsx';
 
-export default function PredictSite({ meta, onError, onClearError }) {
+export default function PredictSite({ meta, onError, onClearError, onRunCreated }) {
   const [form, setForm] = useState(null);
   const [mode, setMode] = useState('upload');
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export default function PredictSite({ meta, onError, onClearError }) {
       const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (dayCount - index - 1));
       return {
         [form.day_col]: formatDate(day, form.date_format),
-        ...form.defaults[topology],
+        ...Object.fromEntries(form.columns.map((column) => [column, ''])),
       };
     });
     setRows(nextRows);
@@ -49,6 +49,7 @@ export default function PredictSite({ meta, onError, onClearError }) {
       const result = await scoreFile(file);
       setRun(result);
       setSiteId(result.sites?.[0]?.site || '');
+      await onRunCreated?.();
     } catch (error) {
       onError(error.message);
     } finally {
@@ -79,6 +80,10 @@ export default function PredictSite({ meta, onError, onClearError }) {
     onClearError();
     const payload = rows.map((row) => ({
       ...row,
+      ...Object.fromEntries(form.columns.map((column) => [
+        column,
+        row[column] === '' || row[column] == null ? null : Number(row[column]),
+      ])),
       [form.site_col]: cleanSiteName,
       [form.topo_col]: topology,
     }));
@@ -93,7 +98,7 @@ export default function PredictSite({ meta, onError, onClearError }) {
 
   if (detail) return <div className="page-stack">
     {detail.warnings?.length > 0 && <div className="warning-list" role="status"><strong>Input warnings</strong><ul>{detail.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
-    <SingleSite detail={detail} busy={busy} meta={meta} onBack={() => setDetail(null)} />
+    <WatchlistTable detail={detail} busy={busy} meta={meta} onBack={() => setDetail(null)} />
   </div>;
 
   return <div className="page-stack">
@@ -111,7 +116,7 @@ export default function PredictSite({ meta, onError, onClearError }) {
       {run && <div className="site-picker"><label>Site<select value={siteId} onChange={(event) => setSiteId(event.target.value)}>{run.sites?.map((site) => <option key={site.site} value={site.site}>{site.site} · {site.risk_level} · {Number(site.risk_score_pct).toFixed(1)}%</option>)}</select></label><button className="button-secondary" disabled={!siteId || busy} onClick={openUploadedSite}>Open site explanation</button></div>}
     </section> : <form className="panel manual-form" onSubmit={scoreManual}>
       <div className="panel-heading"><div><p className="eyebrow">Manual mode</p><h2>Enter daily readings</h2></div></div>
-      <p className="muted">Defaults come from the model artifact. Review and edit the readings before scoring.</p>
+      <p className="muted">Enter the recent daily readings for this site. Site analytics appear after scoring.</p>
       {!form ? <p className="loading">Loading entry fields…</p> : <>
         <div className="manual-controls">
           <label>Site name<input required value={siteName} onChange={(event) => setSiteName(event.target.value)} /></label>

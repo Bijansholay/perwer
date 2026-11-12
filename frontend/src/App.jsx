@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getHealth, getMeta, getModelCard, getRun, getSite, listRuns, scoreFile } from './api/client.js';
 import ModelCard from './pages/ModelCard.jsx';
 import Predictor from './pages/Predictor.jsx'; 
+import PredictSite from './pages/PredictSite.jsx';
 import WatchlistTable from './pages/WatchlistTable.jsx'; 
 import Navbar from './components/Navbar.jsx';
 
@@ -68,11 +69,12 @@ export default function App() {
         return <ModelCard card={card} meta={meta} />;
       case 'watchlist':
         return (
-          <WatchlistTable
+          <Predictor
             run={run}
             runs={runs}
             busy={busy}
             meta={meta}
+            onUpload={handleUpload}
             onSelect={selectSite}
             onOpenRun={async (runId) => {
               try {
@@ -89,13 +91,11 @@ export default function App() {
       case 'predict':
       default:
         return (
-          <Predictor
+          <PredictSite
             meta={meta}
-            run={run}
-            runs={runs}
-            busy={busy}
-            onUpload={handleUpload}
-            onSelect={selectSite}
+            onError={setError}
+            onClearError={() => setError('')}
+            onRunCreated={refreshRuns}
           />
         );
     }
