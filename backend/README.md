@@ -129,7 +129,7 @@ Errors have this shape:
 {"error":{"code":"BAD_DATES","message":"The Day column contains values that could not be parsed as day-first dates.","details":{"reason":"..."}}}
 ```
 
-Validation codes include `FILE_TOO_LARGE`, `UNSUPPORTED_FILE`, `UNREADABLE_FILE`, `MISSING_COLUMNS`, `BAD_DATES`, `FUTURE_DATES`, `NO_SCORABLE_SITES`, `RUN_NOT_FOUND`, `SITE_NOT_FOUND`, and `UNAUTHORIZED`. Unexpected server errors return `INTERNAL_ERROR`; the traceback is logged without returning internal details to the caller.
+Validation codes include `FILE_TOO_LARGE`, `UNSUPPORTED_FILE`, `UNREADABLE_FILE`, `MISSING_COLUMNS`, `BAD_DATES`, `FUTURE_DATES`, `NO_SCORABLE_SITES`, `RUN_NOT_FOUND`, `SITE_NOT_FOUND`, and `UNAUTHORIZED`. Missing-column errors name the required columns in `message` and expose them in both `details.missing` and `details.missing_columns`; date parsing errors include the reason in `details.reason`. Unexpected server errors return `INTERNAL_ERROR`; the traceback is logged without returning internal details to the caller.
 
 ## Database and retention
 

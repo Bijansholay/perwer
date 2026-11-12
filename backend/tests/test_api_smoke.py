@@ -94,6 +94,12 @@ def test_upload_validation_errors_use_api_error_shape(client, filename, content,
     response = client.post("/api/v1/score", files={"file": (filename, content, "text/csv")})
     assert response.status_code in {415, 422}
     assert response.json()["error"]["code"] == expected_code
+    assert set(response.json()["error"]) == {"code", "message", "details"}
+    if expected_code == "MISSING_COLUMNS":
+        error = response.json()["error"]
+        assert "Day" in error["message"]
+        assert error["details"]["missing"] == ["Day"]
+        assert error["details"]["missing_columns"] == ["Day"]
 
 
 def test_future_date_upload_is_rejected(client):

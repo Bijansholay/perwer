@@ -58,12 +58,14 @@ function fallbackError(code, details, status) {
     INTERNAL_ERROR: 'Something went wrong. Try again.',
   };
   if (code === 'MISSING_COLUMNS') {
-    const columns = details?.missing_columns || details?.columns || [];
+    const columns = details?.missing || details?.missing_columns || details?.columns || [];
     return columns.length ? `Missing required columns: ${columns.join(', ')}` : 'Required columns are missing';
   }
   if (code === 'BAD_DATES') {
     const badValues = details?.bad_values || details?.samples || [];
     if (badValues.length) return `Dates must be DD/MM/YYYY. Examples: ${badValues.join(', ')}`;
+    if (details?.reason) return details.reason;
   }
+  if (code === 'FUTURE_DATES' && details?.reason) return details.reason;
   return messages[code] || `Request failed (${status})`;
 }

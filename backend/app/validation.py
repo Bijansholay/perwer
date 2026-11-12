@@ -107,8 +107,8 @@ def validate_frame(frame: pd.DataFrame, artifact: dict[str, Any]) -> tuple[pd.Da
         raise APIError(
             422,
             "MISSING_COLUMNS",
-            "Required site or day column is missing.",
-            {"missing": missing_required},
+            f"Required column(s) missing: {', '.join(missing_required)}",
+            {"missing": missing_required, "missing_columns": missing_required},
         )
 
     try:
