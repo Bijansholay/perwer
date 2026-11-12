@@ -4,7 +4,7 @@ The repository is a monorepo with a React/Vite browser client and a FastAPI serv
 
 ```text
 frontend (React/Vite)
-  upload + watchlist + site detail + model card
+  upload + watchlist + single-site prediction + model card
         │ HTTP /api/v1
         ▼
 backend/app (FastAPI)

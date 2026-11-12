@@ -75,6 +75,7 @@ All application routes are under `/api/v1`, except `/health`. Responses use snak
 | --- | --- | --- |
 | `GET` | `/health` | Artifact readiness, demo flag, artifact versions, and version warnings |
 | `GET` | `/api/v1/meta` | Risk-level colors/actions, checklists, horizon, limits, and demo flag |
+| `GET` | `/api/v1/manual-form` | Artifact-derived manual-entry columns, topologies, defaults, and date format |
 | `GET` | `/api/v1/model/card` | Model card with importance pairs represented as `{signal, effect}` objects |
 | `GET` | `/api/v1/template` | Download a CSV with artifact-derived columns and one sample row |
 | `POST` | `/api/v1/score` | Score multipart CSV/XLSX or JSON rows, persist a run and every site explanation |
@@ -122,6 +123,8 @@ The stateless explanation endpoint accepts `site_id` in the multipart form, as a
 curl -X POST 'http://127.0.0.1:8000/api/v1/score/explain?site_id=DEMO-20' \
   -F 'file=@tests/data/demo_data.csv'
 ```
+
+The stateless explanation response includes a `warnings` list from input validation. The `/api/v1/manual-form` endpoint exposes manual-entry columns and defaults derived from the loaded artifact; it does not create a saved run.
 
 ### Errors
 

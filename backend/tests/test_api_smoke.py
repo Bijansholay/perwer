@@ -102,6 +102,39 @@ def test_template_download_has_training_columns(client):
     assert "Day" in response.text.splitlines()[0]
 
 
+def test_manual_form_returns_artifact_columns_and_defaults(client):
+    response = client.get("/api/v1/manual-form")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["columns"]
+    assert body["topologies"]
+    for topology in body["topologies"]:
+        assert topology in body["defaults"]
+        assert set(body["defaults"][topology]) == set(body["columns"])
+    assert body["site_col"] and body["day_col"] and body["topo_col"] and body["date_format"]
+
+
+def test_manual_defaults_can_be_scored_for_site_explanation(client):
+    form = client.get("/api/v1/manual-form").json()
+    topology = form["topologies"][0]
+    site_id = "MANUAL-TEST"
+    today = date.today()
+    rows = []
+    for offset in range(14, 0, -1):
+        row = {
+            form["site_col"]: site_id,
+            form["day_col"]: (today - timedelta(days=offset)).strftime(form["date_format"]),
+            form["topo_col"]: topology,
+            **form["defaults"][topology],
+        }
+        rows.append(row)
+    response = client.post("/api/v1/score/explain", json={"rows": rows, "site_id": site_id})
+    assert response.status_code == 200, response.text
+    assert response.json()["site"] == site_id
+    assert response.json()["risk_level"] in {"High", "Elevated", "Normal"}
+    assert isinstance(response.json()["warnings"], list)
+
+
 def test_configured_api_key_is_required(client, monkeypatch):
     monkeypatch.setattr(settings, "api_key", "test-secret")
     assert client.get("/api/v1/meta").status_code == 401

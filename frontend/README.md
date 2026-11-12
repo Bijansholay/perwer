@@ -1,6 +1,6 @@
 # Mast Power Watchlist frontend
 
-A small React/Vite client for the FastAPI service (Node.js 22.12 or newer). The browser only calls `/api/v1`; it does not load the model, parse training artifacts, or reproduce scoring logic.
+A small React/Vite client for the FastAPI service (Node.js 22.12 or newer). The browser only calls `/api/v1`; it does not load the model, parse training artifacts, or reproduce scoring logic. The top-level sections are Watchlist, Predict one site, and Model card.
 
 ## Development
 
@@ -19,6 +19,7 @@ For a separate API host, set `VITE_API_URL` to its origin (for example, `http://
 
 - `src/api/client.js`: HTTP calls and API error handling.
 - `src/pages/`: watchlist, site detail, and model card screens.
+- `src/pages/PredictSite.jsx`: single-site upload and artifact-default manual entry.
 - `src/components/`: upload, risk badge, drivers, shares, unusual readings, trend table, and checklist.
 - `src/App.jsx`: page state and data loading.
 - `src/styles.css`: shared responsive styling.

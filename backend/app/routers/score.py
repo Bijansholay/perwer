@@ -157,7 +157,7 @@ def explain(
         raise APIError(422, "MISSING_SITE_ID", "Provide site_id as a query parameter or request field.")
 
     artifact = load_artifact()
-    frame, _warnings = validate_frame(input_data.frame, artifact)
+    frame, warnings = validate_frame(input_data.frame, artifact)
     started = time.perf_counter()
     result = score_df(frame)
     latency_ms = round((time.perf_counter() - started) * 1000)
@@ -171,4 +171,6 @@ def explain(
         len(result["table"]),
         latency_ms,
     )
-    return build_site_explanation(result, matching.iloc[0].to_dict())
+    explanation = build_site_explanation(result, matching.iloc[0].to_dict())
+    explanation["warnings"] = warnings
+    return explanation

@@ -44,7 +44,7 @@ flowchart LR
 | Module | Routes |
 | --- | --- |
 | `routers/health.py` | `GET /health` (no API key) |
-| `routers/meta.py` | `GET /api/v1/meta`, `GET /api/v1/template` |
+| `routers/meta.py` | `GET /api/v1/meta`, `GET /api/v1/manual-form`, `GET /api/v1/template` |
 | `routers/model.py` | `GET /api/v1/model/card` |
 | `routers/score.py` | Score upload, stateless explanation |
 | `routers/runs.py` | Run list, run detail, persisted site detail |

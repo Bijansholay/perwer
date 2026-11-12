@@ -29,6 +29,7 @@ export function explainFile(file, siteId) {
 export function explainRows(rows, siteId) { return request('/score/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows, site_id: siteId }) }); }
 
 export function getMeta() { return request('/meta'); }
+export function getManualForm() { return request('/manual-form'); }
 export function getHealth() { return fetch(HEALTH_URL, { headers: import.meta.env.VITE_API_KEY ? { 'X-API-Key': import.meta.env.VITE_API_KEY } : {} }).then(async (response) => {
   const value = await response.json();
   if (!response.ok) throw new Error(value?.error?.message || fallbackError(value?.error?.code, value?.error?.details, response.status));
