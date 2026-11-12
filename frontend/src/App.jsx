@@ -104,7 +104,7 @@ export default function App() {
   return (
     <div className="app-shell min-h-screen flex flex-col">
       {/* Navbar with connected state updater & user name */}
-      <Navbar page={page} setPage={setPage} apiStatus={apiStatus} />
+      <Navbar page={page} setPage={setPage} apiStatus={apiStatus}/>
 
       {error && 
         <div className="max-w-7xl mx-auto w-full px-4 mt-4">
@@ -128,7 +128,6 @@ export default function App() {
             </div>
           </div>
         }
-        <p>Daily operational data · next-day outage risk · Perwer AI Engine by 3ree Innovations</p>
       </footer>
     </div>
   );
