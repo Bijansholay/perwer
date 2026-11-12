@@ -379,6 +379,19 @@ td:first-child small {
 .trend-line { fill:none; stroke:#287147; stroke-width:1.8; vector-effect:non-scaling-stroke }
 .chart-axis { stroke:#dfe6df; stroke-width:.7; vector-effect:non-scaling-stroke }
 .version-inline { font-size:13px; line-height:1.7; overflow-wrap:anywhere }
+.mode-tabs { display:flex; gap:8px; border-bottom:1px solid #dce5dc }
+.mode-tabs button { border:0; background:transparent; color:#68766e; padding:10px 14px; border-radius:8px 8px 0 0; cursor:pointer; font:inherit }
+.mode-tabs button.nav-active { background:#e7f1e7; color:#1e603c; font-weight:700 }
+.manual-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:18px 0 }
+.manual-controls label,.site-picker label { display:grid; gap:6px; color:#65746a; font-size:12px; font-weight:700 }
+.manual-controls input,.manual-controls select,.site-picker select { min-height:40px; border:1px solid #d8e0d8; border-radius:8px; padding:8px 10px; background:#fff; color:#18231e; font:inherit }
+.manual-table-wrap { max-width:100%; overflow:auto; margin:14px 0 18px; border:1px solid #e4eae3; border-radius:10px }
+.manual-table { min-width:100%; width:max-content }
+.manual-table th { position:sticky; top:0; background:#f7faf6; white-space:normal; min-width:130px }
+.manual-table th:first-child { min-width:115px }
+.manual-table td input { width:130px; min-height:36px; border:1px solid #d8e0d8; border-radius:6px; padding:6px 8px; font:inherit }
+.site-picker { display:flex; align-items:end; gap:12px; margin-top:18px }
+.site-picker select { min-width:250px }
 
 .warning-list,.note-box {
   padding:13px 15px;
@@ -633,6 +646,8 @@ footer {
   .site-risk-heading { align-items:flex-start; flex-direction:column }
   .panel-heading { align-items:flex-start; flex-direction:column }
   .driver-legend { flex-wrap:wrap }
+  .manual-controls { grid-template-columns:1fr }
+  .site-picker { align-items:stretch; flex-direction:column }
 
   .panel,.upload-card {
     padding:18px

@@ -23,6 +23,8 @@ backend/
 
 `core.py` is a compatibility boundary. The joblib artifact refers to classes in a module named `core`, so this file stays at the backend root and its scoring implementation is not copied into `app/`.
 
+Input validation adds warnings for sites with fewer than the artifact's minimum history and for sites below the 14-day recommended history. These warnings do not filter sites or alter scoring.
+
 ## Request flow
 
 ```mermaid
@@ -42,7 +44,7 @@ flowchart LR
 | Module | Routes |
 | --- | --- |
 | `routers/health.py` | `GET /health` (no API key) |
-| `routers/meta.py` | `GET /api/v1/meta`, `GET /api/v1/template` |
+| `routers/meta.py` | `GET /api/v1/meta`, `GET /api/v1/manual-form`, `GET /api/v1/template` |
 | `routers/model.py` | `GET /api/v1/model/card` |
 | `routers/score.py` | Score upload, stateless explanation |
 | `routers/runs.py` | Run list, run detail, persisted site detail |
@@ -52,6 +54,12 @@ flowchart LR
 ## Persistence boundary
 
 `POST /score` builds the response and eagerly calls `core.explain` for every site before committing one `Run` plus its `SiteResult` rows. The detail endpoint only reads the stored explanation; it never needs the original file. Raw input is discarded unless `STORE_UPLOADS=true`, in which case only the uploaded file bytes are written below `storage/uploads/{run_id}/`.
+
+The lifespan attempts retention cleanup once at startup and logs failures without preventing the API from starting. `python -m app.cleanup` runs the same cleanup as a standalone scheduled command.
+
+The persisted site-detail route captures the remainder of the URL as the site ID, allowing slash-containing IDs when clients percent-encode them.
+
+Run summary date bounds are derived from the scored site's `As of` values, so they describe the watchlist snapshot rather than the full input history window.
 
 Alembic owns schema changes. Apply revisions with `alembic upgrade head`; the API deliberately does not create tables on startup. SQLite enables foreign keys explicitly, and PostgreSQL URLs use psycopg 3.
 

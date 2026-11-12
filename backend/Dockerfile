@@ -11,6 +11,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY requirements.txt ./requirements.txt
+# The production image intentionally installs runtime requirements only; test tools are in requirements-dev.txt.
 RUN pip install --no-cache-dir --retries 10 --timeout 300 -r requirements.txt
 
 RUN useradd --system --create-home --uid 10001 appuser \
@@ -19,7 +20,6 @@ RUN useradd --system --create-home --uid 10001 appuser \
 
 COPY --chown=appuser:appuser core.py ./core.py
 COPY --chown=appuser:appuser app ./app
-COPY --chown=appuser:appuser models ./models
 COPY --chown=appuser:appuser alembic ./alembic
 COPY --chown=appuser:appuser alembic.ini ./alembic.ini
 

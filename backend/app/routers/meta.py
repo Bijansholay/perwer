@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from app.engine import load_artifact
+from app.serializers import to_jsonable
 
 router = APIRouter()
 
@@ -34,6 +35,14 @@ _LIMITS = [
     "Rare outage events mean scores can be wrong, including for sites that appear low risk.",
 ]
 
+_MANUAL_COLUMNS = [
+    "Generator Working H", "Gen KWh", "SiteOnBattery RH", "BatteryDischarge KWh",
+    "BatteryCharge KWh", "Solar RH", "Solar KWh", "AVG TotalDC KW",
+    "FuelConsumption L (W/O Drop)", "FuelConsumption L (W Drop)", "Fuel Drop L",
+    "FuelConsumptionRate L/h (W/O Drop)", "Fuel Level L", "Refuel L", "No Comm. H",
+    "Network Availability H", "SiteDown H", "Total Hours",
+]
+
 
 @router.get("/meta")
 def meta():
@@ -45,6 +54,55 @@ def meta():
         "checklists": core.CHECKLIST,
         "limits": _LIMITS,
     }
+
+
+@router.get("/manual-form")
+def manual_form():
+    artifact = load_artifact()
+    cfg = artifact["cfg"]
+    schema = artifact["schema"]
+    schema_columns = set(
+        column
+        for group in ("static_cat", "static_num", "dyn_cols", "const_cols")
+        for column in schema.get(group, [])
+    )
+    columns = [column for column in _MANUAL_COLUMNS if column in schema_columns]
+    defaults_cat = artifact.get("defaults_cat", {}) or {}
+    typical = artifact.get("typical", {}) or {}
+    topologies = [str(value) for value in defaults_cat if str(value).upper() != "ALL"]
+    cat_dtype = (artifact.get("cat_dtypes", {}) or {}).get(cfg.get("topo_col"))
+    categories = getattr(cat_dtype, "categories", None)
+    if categories is None and isinstance(cat_dtype, dict):
+        categories = cat_dtype.get("categories")
+    if categories is None and isinstance(cat_dtype, (list, tuple)):
+        categories = cat_dtype
+    for value in categories if categories is not None else []:
+        value = str(value)
+        if value.upper() != "ALL" and value not in topologies:
+            topologies.append(value)
+
+    all_defaults = defaults_cat.get("ALL", {}) or {}
+    all_typical = typical.get("ALL", {}) or {}
+    defaults = {}
+    for topology in topologies:
+        topology_defaults = defaults_cat.get(topology, {}) or {}
+        topology_typical = typical.get(topology, {}) or {}
+        defaults[topology] = {
+            column: topology_defaults.get(
+                column,
+                topology_typical.get(column, all_defaults.get(column, all_typical.get(column))),
+            )
+            for column in columns
+        }
+    return to_jsonable({
+        "columns": columns,
+        "topologies": topologies,
+        "defaults": defaults,
+        "site_col": cfg["site_col"],
+        "day_col": cfg["day_col"],
+        "topo_col": cfg["topo_col"],
+        "date_format": cfg["date_format"],
+    })
 
 
 @router.get("/template")

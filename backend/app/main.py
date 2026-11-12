@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.db import cleanup_old_runs
 from app.engine import load_artifact
 from app.routers import health, meta, model, runs, score
 from app.security import require_api_key
@@ -18,6 +19,11 @@ from app.validation import APIError
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     load_artifact()
+    try:
+        deleted = cleanup_old_runs()
+        logger.info("startup retention cleanup deleted_runs=%d", deleted)
+    except Exception:
+        logger.exception("startup retention cleanup failed")
     yield
 
 

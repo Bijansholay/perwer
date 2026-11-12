@@ -4,7 +4,6 @@ const HEALTH_URL = API_BASE.startsWith('/') ? '/health' : `${API_BASE.replace(/\
 
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  if (import.meta.env.VITE_API_KEY) headers.set('X-API-Key', import.meta.env.VITE_API_KEY);
   const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   const contentType = response.headers.get('content-type') || '';
   const payload = contentType.includes('application/json') ? await response.json() : await response.text();
@@ -29,7 +28,8 @@ export function explainFile(file, siteId) {
 export function explainRows(rows, siteId) { return request('/score/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows, site_id: siteId }) }); }
 
 export function getMeta() { return request('/meta'); }
-export function getHealth() { return fetch(HEALTH_URL, { headers: import.meta.env.VITE_API_KEY ? { 'X-API-Key': import.meta.env.VITE_API_KEY } : {} }).then(async (response) => {
+export function getManualForm() { return request('/manual-form'); }
+export function getHealth() { return fetch(HEALTH_URL).then(async (response) => {
   const value = await response.json();
   if (!response.ok) throw new Error(value?.error?.message || fallbackError(value?.error?.code, value?.error?.details, response.status));
   return value;
@@ -58,12 +58,14 @@ function fallbackError(code, details, status) {
     INTERNAL_ERROR: 'Something went wrong. Try again.',
   };
   if (code === 'MISSING_COLUMNS') {
-    const columns = details?.missing_columns || details?.columns || [];
+    const columns = details?.missing || details?.missing_columns || details?.columns || [];
     return columns.length ? `Missing required columns: ${columns.join(', ')}` : 'Required columns are missing';
   }
   if (code === 'BAD_DATES') {
     const badValues = details?.bad_values || details?.samples || [];
     if (badValues.length) return `Dates must be DD/MM/YYYY. Examples: ${badValues.join(', ')}`;
+    if (details?.reason) return details.reason;
   }
+  if (code === 'FUTURE_DATES' && details?.reason) return details.reason;
   return messages[code] || `Request failed (${status})`;
 }

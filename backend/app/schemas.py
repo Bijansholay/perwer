@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 RiskLevel = Literal["High", "Elevated", "Normal"]
 
@@ -99,3 +99,4 @@ class SiteExplanation(BaseModel):
     history: SiteHistory
     validation_hit: ValidationHit | None
     demo: bool
+    warnings: list[str] = Field(default_factory=list)

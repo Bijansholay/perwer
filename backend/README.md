@@ -14,6 +14,8 @@ The model artifact currently has `demo: true` and was trained on invented data. 
 
 Model-sensitive dependencies are pinned to the artifact's required versions in `requirements.txt`. CatBoost is an optional extra in `requirements-catboost.txt`; install it only if the selected artifact requires it. Only load artifacts from the trusted training pipeline. Joblib artifacts are Python pickles.
 
+Copy the trusted artifact to `models/mast_warning_model.joblib` before starting the API. The API exits with a clear error when the configured artifact is missing; the artifact is not committed or copied into the Docker image.
+
 On macOS, a native LightGBM install may need the OpenMP runtime: install it with `brew install libomp`. The Docker image installs Linux `libgomp1` instead.
 
 ## Run locally with SQLite
@@ -30,6 +32,10 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+The local API expects `backend/models/mast_warning_model.joblib` unless `MODEL_PATH` is set to another available artifact.
+
+For local tests and test-client tooling, also install `pip install -r requirements-dev.txt`. The Docker image installs only production dependencies.
+
 The API listens at `http://127.0.0.1:8000`. Interactive OpenAPI docs are at `/docs`. Local SQLite data is stored in `mast_warning.db`.
 
 To use another database or model file, set `DATABASE_URL` or `MODEL_PATH` in `.env`. PostgreSQL URLs using either `postgresql://` or `postgres://` are automatically routed through psycopg 3. Run `alembic upgrade head` after changing the database URL.
@@ -40,10 +46,11 @@ Run the monorepo Compose stack from the repository root:
 
 ```bash
 cp backend/.env.example .env
+cp /path/to/trusted/mast_warning_model.joblib backend/models/mast_warning_model.joblib
 docker compose up --build
 ```
 
-Compose starts PostgreSQL, waits for its health check, applies migrations, and starts the API on port 8000. The API container uses `backend/models/mast_warning_model.joblib` and connects with psycopg 3. Persistent database data is held in the `postgres_data` volume. Optional uploaded files use the `uploads` volume.
+Compose starts PostgreSQL, waits for its health check, applies migrations, and starts the API on port 8000 plus the nginx frontend on port 8080. Browser API traffic passes through nginx, which adds `API_KEY` on the server side when configured. Persistent database data is held in the `postgres_data` volume. Optional uploaded files use the `uploads` volume.
 
 Stop the services from the repository root with:
 
@@ -51,7 +58,7 @@ Stop the services from the repository root with:
 docker compose down
 ```
 
-The Compose credentials in `.env.example` are for local development. Change them for shared environments and set a nonempty `API_KEY` when the API should require authentication.
+The Compose credentials in `.env.example` are for local development. Change them for shared environments. Keep `API_KEY` empty during local Vite development; the key is never sent from browser code. In deployments, the API key is a service guard only. Real user authentication (login or SSO) must follow the organisation's platform pattern and is not implemented here.
 
 ## Configuration
 
@@ -75,6 +82,7 @@ All application routes are under `/api/v1`, except `/health`. Responses use snak
 | --- | --- | --- |
 | `GET` | `/health` | Artifact readiness, demo flag, artifact versions, and version warnings |
 | `GET` | `/api/v1/meta` | Risk-level colors/actions, checklists, horizon, limits, and demo flag |
+| `GET` | `/api/v1/manual-form` | Artifact-derived manual-entry columns, topologies, defaults, and date format |
 | `GET` | `/api/v1/model/card` | Model card with importance pairs represented as `{signal, effect}` objects |
 | `GET` | `/api/v1/template` | Download a CSV with artifact-derived columns and one sample row |
 | `POST` | `/api/v1/score` | Score multipart CSV/XLSX or JSON rows, persist a run and every site explanation |
@@ -82,6 +90,8 @@ All application routes are under `/api/v1`, except `/health`. Responses use snak
 | `GET` | `/api/v1/runs` | List saved runs, newest first; accepts `page` and `page_size` |
 | `GET` | `/api/v1/runs/{run_id}` | Run summary and saved site watchlist |
 | `GET` | `/api/v1/runs/{run_id}/sites/{site_id}` | Full saved explanation for one site |
+
+Site IDs containing reserved URL characters, including `/`, are supported by the site-detail route. URL-encode the site ID when constructing the request URL.
 
 ### Score input
 
@@ -95,7 +105,7 @@ For a file upload, send multipart form data with a `file` field. Only `.csv` and
 }
 ```
 
-The real site and day column names come from the artifact configuration. Dates use the artifact's day-first format. Keep column names case-sensitive and matching the training data; leading/trailing whitespace is stripped. Missing model feature columns produce warnings. A site must have at least the artifact's `min_history_days` of daily records for the request to score.
+The real site and day column names come from the artifact configuration. Dates use the artifact's day-first format. Keep column names case-sensitive and matching the training data; leading/trailing whitespace is stripped. Missing model feature columns produce warnings. A request still requires at least one site to meet `min_history_days`; sites below that threshold and below the 14-day recommended history receive top-level warnings, but are not excluded from scoring.
 
 Multipart example:
 
@@ -121,6 +131,8 @@ curl -X POST 'http://127.0.0.1:8000/api/v1/score/explain?site_id=DEMO-20' \
   -F 'file=@tests/data/demo_data.csv'
 ```
 
+The stateless explanation response includes a `warnings` list from input validation. The `/api/v1/manual-form` endpoint exposes manual-entry columns and defaults derived from the loaded artifact; it does not create a saved run.
+
 ### Errors
 
 Errors have this shape:
@@ -129,7 +141,7 @@ Errors have this shape:
 {"error":{"code":"BAD_DATES","message":"The Day column contains values that could not be parsed as day-first dates.","details":{"reason":"..."}}}
 ```
 
-Validation codes include `FILE_TOO_LARGE`, `UNSUPPORTED_FILE`, `UNREADABLE_FILE`, `MISSING_COLUMNS`, `BAD_DATES`, `FUTURE_DATES`, `NO_SCORABLE_SITES`, `RUN_NOT_FOUND`, `SITE_NOT_FOUND`, and `UNAUTHORIZED`. Unexpected server errors return `INTERNAL_ERROR`; the traceback is logged without returning internal details to the caller.
+Validation codes include `FILE_TOO_LARGE`, `UNSUPPORTED_FILE`, `UNREADABLE_FILE`, `MISSING_COLUMNS`, `BAD_DATES`, `FUTURE_DATES`, `NO_SCORABLE_SITES`, `RUN_NOT_FOUND`, `SITE_NOT_FOUND`, and `UNAUTHORIZED`. Missing-column errors name the required columns in `message` and expose them in both `details.missing` and `details.missing_columns`; date parsing errors include the reason in `details.reason`. Unexpected server errors return `INTERNAL_ERROR`; the traceback is logged without returning internal details to the caller.
 
 ## Database and retention
 
@@ -141,15 +153,23 @@ alembic upgrade head
 
 Each score run stores summary counts and warnings. Each site result stores the watchlist fields plus its full explanation JSON. Raw input rows are not stored. The schema includes UUID-string IDs, a unique `(run_id, site_id)` constraint, foreign-key cascade deletion, and indexes for run creation time and site lookups.
 
-No cleanup scheduler is started automatically. To manually delete runs older than `RETENTION_DAYS`:
+The run summary's `as_of_min` and `as_of_max` are calculated from the scored sites' latest observed dates, matching the `as_of` values returned for each site.
+
+The API deletes expired runs once during startup. Run the cleanup command manually or from a daily scheduler to apply `RETENTION_DAYS` without restarting the service:
 
 ```bash
-python -c 'from app.db import cleanup_old_runs; print(cleanup_old_runs())'
+python -m app.cleanup
+```
+
+Example daily cron entry (adjust the checkout path and virtual environment):
+
+```cron
+0 2 * * * cd /path/to/perwer/backend && /path/to/perwer/backend/.venv/bin/python -m app.cleanup
 ```
 
 ## Tests
 
-Run the suite from this directory:
+Run the suite from this directory after installing `requirements-dev.txt`:
 
 ```bash
 pytest -q

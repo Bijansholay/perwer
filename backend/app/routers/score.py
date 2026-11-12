@@ -55,7 +55,9 @@ def score(request: Request, input_data: ParsedInput = Depends(parse_request), db
     run_id = str(uuid4())
     created_datetime = datetime.now(timezone.utc).replace(microsecond=0)
     created_at = created_datetime.isoformat().replace("+00:00", "Z")
-    date_values = frame[day_col]
+    site_dates = [pd.Timestamp(site["as_of"]).date() for site in sites]
+    as_of_min = min(site_dates)
+    as_of_max = max(site_dates)
 
     response = {
         "run_id": run_id,
@@ -73,8 +75,8 @@ def score(request: Request, input_data: ParsedInput = Depends(parse_request), db
             "elevated": levels.count("Elevated"),
             "normal": levels.count("Normal"),
             "unusual": unusual_count,
-            "as_of_min": date_values.min(),
-            "as_of_max": date_values.max(),
+            "as_of_min": as_of_min,
+            "as_of_max": as_of_max,
         },
         "warnings": warnings,
         "sites": sites,
@@ -92,8 +94,8 @@ def score(request: Request, input_data: ParsedInput = Depends(parse_request), db
         elevated_count=levels.count("Elevated"),
         normal_count=levels.count("Normal"),
         unusual_count=unusual_count,
-        as_of_min=date_values.min().date(),
-        as_of_max=date_values.max().date(),
+        as_of_min=as_of_min,
+        as_of_max=as_of_max,
         horizon_days=artifact["cfg"]["n_ahead"],
         model_demo=bool(artifact.get("demo", False)),
         model_trained_at=artifact.get("card", {}).get("trained_at"),
@@ -155,7 +157,7 @@ def explain(
         raise APIError(422, "MISSING_SITE_ID", "Provide site_id as a query parameter or request field.")
 
     artifact = load_artifact()
-    frame, _warnings = validate_frame(input_data.frame, artifact)
+    frame, warnings = validate_frame(input_data.frame, artifact)
     started = time.perf_counter()
     result = score_df(frame)
     latency_ms = round((time.perf_counter() - started) * 1000)
@@ -169,4 +171,6 @@ def explain(
         len(result["table"]),
         latency_ms,
     )
-    return build_site_explanation(result, matching.iloc[0].to_dict())
+    explanation = build_site_explanation(result, matching.iloc[0].to_dict())
+    explanation["warnings"] = warnings
+    return explanation

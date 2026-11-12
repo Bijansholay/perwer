@@ -4,8 +4,8 @@ The repository is a monorepo with a React/Vite browser client and a FastAPI serv
 
 ```text
 frontend (React/Vite)
-  upload + watchlist + site detail + model card
-        │ HTTP /api/v1
+  upload + watchlist + single-site prediction + model card
+        │ HTTP /api/v1 via nginx in Compose
         ▼
 backend/app (FastAPI)
   request checks → artifact engine → serializers / explanations
@@ -16,6 +16,10 @@ backend/app (FastAPI)
         └────────────────────┴── uses ────────────────→ trusted model artifact
                                               backend/models/mast_warning_model.joblib
 ```
+
+In the Compose deployment, nginx serves the frontend and injects the optional API key while proxying API requests. The browser bundle contains no API key. Real user login or SSO follows the organisation's platform and is outside this application.
+
+Expired run records are pruned at API startup and can also be pruned with the backend cleanup command on a daily schedule.
 
 Keep `backend/core.py` at the backend root. The joblib artifact contains Python objects that reference the module name `core`; moving it breaks unpickling. Only load model artifacts from the trusted training pipeline.
 

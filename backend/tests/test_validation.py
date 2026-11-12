@@ -50,3 +50,32 @@ def test_no_site_with_minimum_history_is_rejected(artifact):
     with pytest.raises(APIError) as error:
         validate_frame(data, artifact)
     assert error.value.code == "NO_SCORABLE_SITES"
+
+
+def test_short_site_history_adds_minimum_and_recommended_warnings(artifact):
+    cfg = artifact["cfg"]
+    dates = [date(2026, 6, 1) + timedelta(days=offset) for offset in range(14)]
+    rows = [
+        {cfg["site_col"]: site, cfg["day_col"]: day.strftime(cfg["date_format"])}
+        for site, count in (("SHORT-A", 3), ("VALID-B", 7))
+        for day in dates[:count]
+    ]
+
+    _, warnings = validate_frame(pd.DataFrame(rows), artifact)
+
+    assert any("1 site has fewer than 7 days of history" in warning and "SHORT-A" in warning for warning in warnings)
+    assert any("2 sites have fewer than 14 days of history" in warning and "SHORT-A, VALID-B" in warning for warning in warnings)
+
+
+def test_sites_with_recommended_history_add_no_short_history_warning(artifact):
+    cfg = artifact["cfg"]
+    dates = [date(2026, 6, 1) + timedelta(days=offset) for offset in range(14)]
+    rows = [
+        {cfg["site_col"]: site, cfg["day_col"]: day.strftime(cfg["date_format"])}
+        for site in ("A", "B")
+        for day in dates
+    ]
+
+    _, warnings = validate_frame(pd.DataFrame(rows), artifact)
+
+    assert not any("days of history" in warning for warning in warnings)
