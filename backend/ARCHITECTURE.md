@@ -55,6 +55,8 @@ flowchart LR
 
 `POST /score` builds the response and eagerly calls `core.explain` for every site before committing one `Run` plus its `SiteResult` rows. The detail endpoint only reads the stored explanation; it never needs the original file. Raw input is discarded unless `STORE_UPLOADS=true`, in which case only the uploaded file bytes are written below `storage/uploads/{run_id}/`.
 
+The lifespan attempts retention cleanup once at startup and logs failures without preventing the API from starting. `python -m app.cleanup` runs the same cleanup as a standalone scheduled command.
+
 The persisted site-detail route captures the remainder of the URL as the site ID, allowing slash-containing IDs when clients percent-encode them.
 
 Run summary date bounds are derived from the scored site's `As of` values, so they describe the watchlist snapshot rather than the full input history window.

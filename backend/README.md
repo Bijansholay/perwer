@@ -150,10 +150,16 @@ Each score run stores summary counts and warnings. Each site result stores the w
 
 The run summary's `as_of_min` and `as_of_max` are calculated from the scored sites' latest observed dates, matching the `as_of` values returned for each site.
 
-No cleanup scheduler is started automatically. To manually delete runs older than `RETENTION_DAYS`:
+The API deletes expired runs once during startup. Run the cleanup command manually or from a daily scheduler to apply `RETENTION_DAYS` without restarting the service:
 
 ```bash
-python -c 'from app.db import cleanup_old_runs; print(cleanup_old_runs())'
+python -m app.cleanup
+```
+
+Example daily cron entry (adjust the checkout path and virtual environment):
+
+```cron
+0 2 * * * cd /path/to/perwer/backend && /path/to/perwer/backend/.venv/bin/python -m app.cleanup
 ```
 
 ## Tests
