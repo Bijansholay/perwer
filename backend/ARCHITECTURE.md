@@ -23,6 +23,8 @@ backend/
 
 `core.py` is a compatibility boundary. The joblib artifact refers to classes in a module named `core`, so this file stays at the backend root and its scoring implementation is not copied into `app/`.
 
+Input validation adds warnings for sites with fewer than the artifact's minimum history and for sites below the 14-day recommended history. These warnings do not filter sites or alter scoring.
+
 ## Request flow
 
 ```mermaid

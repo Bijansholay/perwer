@@ -97,7 +97,7 @@ For a file upload, send multipart form data with a `file` field. Only `.csv` and
 }
 ```
 
-The real site and day column names come from the artifact configuration. Dates use the artifact's day-first format. Keep column names case-sensitive and matching the training data; leading/trailing whitespace is stripped. Missing model feature columns produce warnings. A site must have at least the artifact's `min_history_days` of daily records for the request to score.
+The real site and day column names come from the artifact configuration. Dates use the artifact's day-first format. Keep column names case-sensitive and matching the training data; leading/trailing whitespace is stripped. Missing model feature columns produce warnings. A request still requires at least one site to meet `min_history_days`; sites below that threshold and below the 14-day recommended history receive top-level warnings, but are not excluded from scoring.
 
 Multipart example:
 

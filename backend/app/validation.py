@@ -12,6 +12,8 @@ from fastapi import Request
 
 from app.config import settings
 
+RECOMMENDED_HISTORY_DAYS = 14
+
 
 class APIError(Exception):
     def __init__(self, status_code: int, code: str, message: str, details: dict[str, Any] | None = None):
@@ -134,5 +136,22 @@ def validate_frame(frame: pd.DataFrame, artifact: dict[str, Any]) -> tuple[pd.Da
             f"No site has the minimum {min_days} days of history required for scoring.",
             {"min_history_days": min_days},
         )
+
+    def short_history_warning(limit: int) -> str | None:
+        short_sites = days_by_site[days_by_site < limit]
+        if short_sites.empty:
+            return None
+        count = len(short_sites)
+        noun = "site" if count == 1 else "sites"
+        verb = "has" if count == 1 else "have"
+        names = ", ".join(str(site) for site in short_sites.index[:5])
+        return f"{count} {noun} {verb} fewer than {limit} days of history; their scores are unreliable: {names}"
+
+    minimum_warning = short_history_warning(min_days)
+    recommended_warning = short_history_warning(RECOMMENDED_HISTORY_DAYS)
+    if minimum_warning:
+        warnings.append(minimum_warning)
+    if recommended_warning:
+        warnings.append(recommended_warning)
 
     return frame, warnings
