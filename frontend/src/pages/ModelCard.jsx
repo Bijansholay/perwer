@@ -10,6 +10,7 @@ export default function ModelCard({ card, meta }) {
     <div className="page-title"><div><p className="eyebrow">Model transparency</p><h1>Model card</h1><p className="muted">Training, validation and readiness information from the serving artifact.</p></div></div>
     <section className="panel"><div className="panel-heading"><div><p className="eyebrow">Selected model</p><h2>{card.selected_model || 'Unavailable'}</h2></div><span className="horizon-pill">Trained {card.trained_at || 'date unavailable'}</span></div>
       <p>{card.selection_reason || 'No model selection reason was provided.'}</p><p>{card.outage_definition || 'Outage definition unavailable.'}</p><p className="muted">Data window: {formatWindow(card)} · {card.sites ?? card.n_sites ?? '—'} sites · {card.site_days ?? card.n_site_days ?? '—'} site-days</p>
+      {card.data_file && <small className="muted">Training file: {card.data_file}</small>}
     </section>
     {warnings.length > 0 && <div className="warning-list"><strong>Model warnings</strong><ul>{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
     <div className="stats-grid"><div className="stat-card"><span>PR-AUC</span><strong>{format(metrics.pr_auc_model)}</strong></div><div className="stat-card"><span>ROC-AUC</span><strong>{format(metrics.roc_auc_model)}</strong></div>
@@ -27,6 +28,7 @@ export default function ModelCard({ card, meta }) {
 
 function formatCell(value) { return value == null ? '—' : typeof value === 'number' ? value.toFixed(3) : String(value); }
 function formatWindow(card) {
+  if (Array.isArray(card.window) && card.window.length >= 2) return `${card.window[0]} to ${card.window[1]}`;
   const window = card.data_window || card.data_range;
   if (typeof window === 'string') return window;
   if (window && typeof window === 'object') return `${window.start || window.min || '—'} to ${window.end || window.max || '—'}`;
