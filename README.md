@@ -23,6 +23,8 @@ Real user authentication (login or SSO) must follow the organisation's platform 
 
 For local frontend development, run the Vite client separately using [frontend/README.md](frontend/README.md). Keep `API_KEY` empty for direct Vite-to-API development.
 
+GitHub Actions runs the backend test suite and frontend production build on every push and pull request.
+
 ## Run services separately
 
 For backend setup, SQLite development, migrations, API routes, and tests, follow [backend/README.md](backend/README.md).
