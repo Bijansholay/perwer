@@ -4,7 +4,6 @@ const HEALTH_URL = API_BASE.startsWith('/') ? '/health' : `${API_BASE.replace(/\
 
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  if (import.meta.env.VITE_API_KEY) headers.set('X-API-Key', import.meta.env.VITE_API_KEY);
   const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   const contentType = response.headers.get('content-type') || '';
   const payload = contentType.includes('application/json') ? await response.json() : await response.text();
@@ -30,7 +29,7 @@ export function explainRows(rows, siteId) { return request('/score/explain', { m
 
 export function getMeta() { return request('/meta'); }
 export function getManualForm() { return request('/manual-form'); }
-export function getHealth() { return fetch(HEALTH_URL, { headers: import.meta.env.VITE_API_KEY ? { 'X-API-Key': import.meta.env.VITE_API_KEY } : {} }).then(async (response) => {
+export function getHealth() { return fetch(HEALTH_URL).then(async (response) => {
   const value = await response.json();
   if (!response.ok) throw new Error(value?.error?.message || fallbackError(value?.error?.code, value?.error?.details, response.status));
   return value;

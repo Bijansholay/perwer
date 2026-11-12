@@ -17,9 +17,11 @@ cp backend/.env.example .env
 docker compose up --build
 ```
 
-The API is available at <http://localhost:8000>; API docs are at <http://localhost:8000/docs>. PostgreSQL data persists in a Docker volume. Set a nonempty `API_KEY` in `.env` to require `X-API-Key` for the `/api/v1` routes.
+Open the web app at <http://localhost:8080>. The API is available at <http://localhost:8000>; API docs are at <http://localhost:8000/docs>. PostgreSQL data persists in a Docker volume. If a nonempty `API_KEY` is set in `.env`, nginx injects it when proxying browser API requests; the key is not included in the browser bundle.
 
-Run the browser client separately with the commands in [frontend/README.md](frontend/README.md); its Vite dev server proxies API calls to the backend.
+Real user authentication (login or SSO) must follow the organisation's platform pattern and is not implemented here. `API_KEY` is a service-to-service guard, not user authentication.
+
+For local frontend development, run the Vite client separately using [frontend/README.md](frontend/README.md). Keep `API_KEY` empty for direct Vite-to-API development.
 
 ## Run services separately
 

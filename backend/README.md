@@ -45,7 +45,7 @@ cp backend/.env.example .env
 docker compose up --build
 ```
 
-Compose starts PostgreSQL, waits for its health check, applies migrations, and starts the API on port 8000. The API container uses `backend/models/mast_warning_model.joblib` and connects with psycopg 3. Persistent database data is held in the `postgres_data` volume. Optional uploaded files use the `uploads` volume.
+Compose starts PostgreSQL, waits for its health check, applies migrations, and starts the API on port 8000 plus the nginx frontend on port 8080. Browser API traffic passes through nginx, which adds `API_KEY` on the server side when configured. Persistent database data is held in the `postgres_data` volume. Optional uploaded files use the `uploads` volume.
 
 Stop the services from the repository root with:
 
@@ -53,7 +53,7 @@ Stop the services from the repository root with:
 docker compose down
 ```
 
-The Compose credentials in `.env.example` are for local development. Change them for shared environments and set a nonempty `API_KEY` when the API should require authentication.
+The Compose credentials in `.env.example` are for local development. Change them for shared environments. Keep `API_KEY` empty during local Vite development; the key is never sent from browser code. In deployments, the API key is a service guard only. Real user authentication (login or SSO) must follow the organisation's platform pattern and is not implemented here.
 
 ## Configuration
 

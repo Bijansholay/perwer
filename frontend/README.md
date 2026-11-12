@@ -11,9 +11,11 @@ npm run dev
 
 Use `npm ci` when installing from the committed lockfile in CI or a clean checkout.
 
-Start the backend separately from `../backend` (`uvicorn app.main:app --reload`). Vite proxies `/api` and `/health` to `http://127.0.0.1:8000`. Open `http://localhost:5173`.
+Start the backend separately from `../backend` (`uvicorn app.main:app --reload`) with `API_KEY` empty. Vite proxies `/api` and `/health` to `http://127.0.0.1:8000`. Open `http://localhost:5173`.
 
-For a separate API host, set `VITE_API_URL` to its origin (for example, `http://localhost:8000`) before building. `VITE_API_BASE_URL` remains supported for deployments that already provide the full `/api/v1` URL. If the API requires a key, `VITE_API_KEY` sends it as `X-API-Key`; Vite variables are embedded in the public browser bundle, so use a backend proxy for private production keys.
+`VITE_API_URL` configures the API base URL; copy `.env.example` for local customization. Do not put an API key in a `VITE_` variable. The production Docker image serves the built app through nginx, which proxies `/api/` and `/health` to the API and injects `API_KEY` server-side. Run the full stack from the repository root with `cp backend/.env.example .env && docker compose up --build`, then open `http://localhost:8080`.
+
+Real user authentication (login or SSO) must follow the organisation's platform pattern and is not implemented here. `API_KEY` only protects service routes; it does not identify individual users.
 
 ## Source layout
 
