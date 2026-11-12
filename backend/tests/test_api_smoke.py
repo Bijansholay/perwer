@@ -44,6 +44,20 @@ def test_score_upload_and_persisted_site_detail(client):
     assert detail["demo"] is True
 
 
+def test_run_summary_date_range_uses_site_as_of_dates(client):
+    response = _upload(client)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    site_dates = [site["as_of"] for site in body["sites"]]
+    expected = {"as_of_min": min(site_dates), "as_of_max": max(site_dates)}
+    assert {key: body["summary"][key] for key in expected} == expected
+
+    saved = client.get(f"/api/v1/runs/{body['run_id']}")
+    assert saved.status_code == 200
+    saved_summary = saved.json()["summary"]
+    assert {key: saved_summary[key] for key in expected} == expected
+
+
 def test_scoring_is_deterministic(client):
     first = _upload(client)
     second = _upload(client)

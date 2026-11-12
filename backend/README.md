@@ -141,6 +141,8 @@ alembic upgrade head
 
 Each score run stores summary counts and warnings. Each site result stores the watchlist fields plus its full explanation JSON. Raw input rows are not stored. The schema includes UUID-string IDs, a unique `(run_id, site_id)` constraint, foreign-key cascade deletion, and indexes for run creation time and site lookups.
 
+The run summary's `as_of_min` and `as_of_max` are calculated from the scored sites' latest observed dates, matching the `as_of` values returned for each site.
+
 No cleanup scheduler is started automatically. To manually delete runs older than `RETENTION_DAYS`:
 
 ```bash
