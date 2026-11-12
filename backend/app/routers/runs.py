@@ -102,7 +102,7 @@ def get_run(run_id: str, db: Session = Depends(get_db)):
     )
 
 
-@router.get("/runs/{run_id}/sites/{site_id}")
+@router.get("/runs/{run_id}/sites/{site_id:path}")
 def get_site_detail(run_id: str, site_id: str, db: Session = Depends(get_db)):
     if db.get(Run, run_id) is None:
         raise APIError(404, "RUN_NOT_FOUND", f"Run '{run_id}' was not found.", {"run_id": run_id})

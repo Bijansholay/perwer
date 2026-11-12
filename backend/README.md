@@ -83,6 +83,8 @@ All application routes are under `/api/v1`, except `/health`. Responses use snak
 | `GET` | `/api/v1/runs/{run_id}` | Run summary and saved site watchlist |
 | `GET` | `/api/v1/runs/{run_id}/sites/{site_id}` | Full saved explanation for one site |
 
+Site IDs containing reserved URL characters, including `/`, are supported by the site-detail route. URL-encode the site ID when constructing the request URL.
+
 ### Score input
 
 For a file upload, send multipart form data with a `file` field. Only `.csv` and `.xlsx` are accepted. For JSON, send:

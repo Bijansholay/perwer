@@ -1,6 +1,9 @@
+import csv
 import json
+from io import StringIO
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
@@ -56,6 +59,30 @@ def test_run_summary_date_range_uses_site_as_of_dates(client):
     assert saved.status_code == 200
     saved_summary = saved.json()["summary"]
     assert {key: saved_summary[key] for key in expected} == expected
+
+
+def test_site_id_with_slash_can_open_saved_detail(client):
+    with DATA_FILE.open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        rows = [row for row in reader if row["IHS Site ID"] == "DEMO-00"]
+        columns = reader.fieldnames
+    site_id = "LAG/IKJ-01"
+    for row in rows:
+        row["IHS Site ID"] = site_id
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=columns)
+    writer.writeheader()
+    writer.writerows(rows)
+    response = client.post(
+        "/api/v1/score",
+        files={"file": ("slash-site.csv", output.getvalue().encode(), "text/csv")},
+    )
+    assert response.status_code == 200, response.text
+    run_id = response.json()["run_id"]
+
+    detail = client.get(f"/api/v1/runs/{run_id}/sites/{quote(site_id, safe='')}")
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["site"] == site_id
 
 
 def test_scoring_is_deterministic(client):
