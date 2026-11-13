@@ -14,8 +14,8 @@ export default {
         },
       },
       fontFamily: {
-        heading: ['"Neurial Grotesk"', 'sans-serif'],
-        body: ['Ebrima', 'sans-serif'],
+        heading: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
+        body: ['"Public Sans"', '"DM Sans"', 'sans-serif'],
       },
     },
   },

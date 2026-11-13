@@ -6,18 +6,37 @@ import PredictSite from './pages/PredictSite.jsx';
 import WatchlistTable from './pages/WatchlistTable.jsx'; 
 import Navbar from './components/Navbar.jsx';
 
+import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+
+// Import Auth screens
+import Login from './pages/auth/Login.jsx';
+import Signup from './pages/auth/Signup.jsx';
+import SetPassword from './pages/auth/SetPassword.jsx';
+import ForgotPassword from './pages/auth/ForgotPassword.jsx';
+import ResetPassword from './pages/auth/ResetPassword.jsx'; // <-- Added ResetPassword import
+
 export default function App() {
   const [meta, setMeta] = useState(null);
   const [card, setCard] = useState(null);
   const [runs, setRuns] = useState([]);
   const [run, setRun] = useState(null);
   const [siteDetail, setSiteDetail] = useState(null);
-  const [page, setPage] = useState('predict'); // Default landing page
+  const [page, setPage] = useState('predict'); // Default landing page inside app
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [apiStatus, setApiStatus] = useState('checking');
 
+  // Authentication State
+  const [user, setUser] = useState(null); 
+  const [authScreen, setAuthScreen] = useState('login'); // 'login' | 'signup' | 'set-password' | 'forgot' | 'reset'
+
   useEffect(() => {
+    // Check if URL has a token fragment for setting or resetting password (e.g., #token=XXXX)
+    if (window.location.hash.includes('token=')) {
+      // You can differentiate if needed, or route token fragments to set-password / reset-password
+      setAuthScreen('set-password');
+    }
+
     Promise.allSettled([getHealth(), getMeta(), getModelCard(), listRuns()]).then(([healthResult, metaResult, cardResult, runsResult]) => {
       setApiStatus(healthResult.status === 'fulfilled' && healthResult.value.artifact_loaded ? 'connected' : 'unavailable');
       if (metaResult.status === 'fulfilled') setMeta(metaResult.value);
@@ -39,7 +58,7 @@ export default function App() {
       const nextRun = await scoreFile(file);
       setRun(nextRun);
       setSiteDetail(null);
-      setPage('watchlist'); // Switch to watchlist table view after successful scoring
+      setPage('watchlist');
       await refreshRuns();
     } catch (err) {
       setError(err.message);
@@ -54,7 +73,7 @@ export default function App() {
     setError('');
     try {
       setSiteDetail(await getSite(run.run_id, site.site));
-      setPage('site'); // switches to detailed single site drill-down view
+      setPage('site');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -62,11 +81,13 @@ export default function App() {
     }
   }
 
-  // Determine what view to render based on `page` state
+  // Determine what view to render based on `page` state inside the dashboard
   const renderContent = () => {
     switch (page) {
       case 'model':
         return <ModelCard card={card} meta={meta} />;
+      case 'admin':
+        return <AdminDashboard />;
       case 'watchlist':
         return (
           <Predictor
@@ -86,7 +107,6 @@ export default function App() {
           />
         );
       case 'site':
-        // Detailed single site view
         return <WatchlistTable detail={siteDetail} busy={busy} meta={meta} onBack={() => setPage('watchlist')} />;
       case 'predict':
       default:
@@ -101,10 +121,38 @@ export default function App() {
     }
   };
 
+  // If user is not signed in, render the appropriate Auth screen
+  if (!user) {
+    switch (authScreen) {
+      case 'signup':
+        return <Signup onSwitchPage={(screen) => setAuthScreen(screen)} />;
+      case 'set-password':
+        return <SetPassword onSwitchPage={(screen) => setAuthScreen(screen)} />;
+      case 'forgot':
+        return <ForgotPassword onSwitchPage={(screen) => setAuthScreen(screen)} />;
+      case 'reset':
+        return <ResetPassword onSwitchPage={(screen) => setAuthScreen(screen)} />;
+      case 'login':
+      default:
+        return (
+          <Login 
+            onSwitchPage={(screen) => setAuthScreen(screen)} 
+            onLoginSuccess={() => setUser({ email: 'Javed@3reeinnovations.com', role: 'user' })} 
+          />
+        );
+    }
+  }
+
+  // Otherwise, render the main protected application shell
   return (
     <div className="app-shell min-h-screen flex flex-col">
-      {/* Navbar with connected state updater & user name */}
-      <Navbar page={page} setPage={setPage} apiStatus={apiStatus}/>
+      <Navbar 
+        page={page} 
+        setPage={setPage} 
+        apiStatus={apiStatus} 
+        userName={user?.email ? user.email.split('@')[0] : 'Unknown'} 
+        userRole={user?.role}
+      />
 
       {error && 
         <div className="max-w-7xl mx-auto w-full px-4 mt-4">

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { User, ShieldCheck, Activity, Cpu, LogOut, Settings, ChevronDown, Menu, X } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 
-export default function Navbar({ page, setPage, apiStatus, userName = "Unknow" }) {
+export default function Navbar({ page, setPage, apiStatus, userName = "Unknown", userRole = "user" }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -11,6 +11,8 @@ export default function Navbar({ page, setPage, apiStatus, userName = "Unknow" }
     { id: 'predict', label: 'Predictor', icon: Activity },
     { id: 'watchlist', label: 'Watchlist', icon: ShieldCheck },
     { id: 'model', label: 'Model Card', icon: Cpu },
+    // Conditionally show Admin Panel only if role is admin
+    ...(userRole === 'admin' ? [{ id: 'admin', label: 'Admin Panel', icon: ShieldCheck }] : []),
   ];
 
   // Close desktop dropdown when clicking outside
