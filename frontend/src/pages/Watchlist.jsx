@@ -1,42 +1,241 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import RiskBadge from '../components/RiskBadge.jsx';
 import UploadBox from '../components/UploadBox.jsx';
+import { Search, Filter, AlertTriangle, Database, Activity, ArrowUpRight } from 'lucide-react';
 
 function Stat({ label, value, level, meta }) {
   const color = (meta?.levels || []).find((item) => item.level === level)?.color;
-  return <div className="stat-card" style={color ? { '--stat-color': color } : undefined}><span>{label}</span><strong>{value ?? '—'}</strong></div>;
+  return (
+    <div 
+      className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col justify-between space-y-2 relative overflow-hidden min-w-0"
+      style={color ? { borderLeft: `4px solid ${color}` } : undefined}
+    >
+      <span className="text-xs uppercase tracking-wider text-gray-400 font-semibold truncate">{label}</span>
+      <strong className="text-2xl font-heading font-black text-[#111111] truncate">{value ?? '—'}</strong>
+    </div>
+  );
 }
 
 export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSelect, onOpenRun }) {
   const [riskFilter, setRiskFilter] = useState('All');
   const [unusualFilter, setUnusualFilter] = useState('All');
   const [query, setQuery] = useState('');
+  
   const summary = run?.summary;
+
+  // Filter visible sites based on search query, risk level, and unusual behavior
   const visibleSites = useMemo(() => (run?.sites || []).filter((site) =>
     (riskFilter === 'All' || site.risk_level === riskFilter) &&
     (unusualFilter === 'All' || site.unusual === unusualFilter) &&
-    site.site.toLowerCase().includes(query.trim().toLowerCase())), [run, riskFilter, unusualFilter, query]);
-  return <div className="page-stack">
-    <div className="page-title"><div><p className="eyebrow">Operations overview</p><h1>Site watchlist</h1><p className="muted">Prioritise daily checks using each site's next-day outage risk.</p></div>
-      <span className="horizon-pill">{meta?.horizon_days ?? 1}-day horizon</span></div>
-    <UploadBox onUpload={onUpload} busy={busy} />
-    {summary && <><div className="stats-grid">
-      <Stat label="High" value={summary.high} level="High" meta={meta} /><Stat label="Elevated" value={summary.elevated} level="Elevated" meta={meta} />
-      <Stat label="Unusual" value={summary.unusual} /><Stat label="Total sites" value={summary.sites} />
+    site.site.toLowerCase().includes(query.trim().toLowerCase())
+  ), [run, riskFilter, unusualFilter, query]);
+
+  return (
+    <div className="space-y-8 animate-in duration-300 max-w-7xl mx-auto pb-12 w-full max-w-full overflow-x-hidden box-border">
+      
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm min-w-0">
+        <div className="space-y-1 min-w-0 flex-1">
+          <div className="flex items-center space-x-2">
+            <span className="text-xs uppercase tracking-wider font-semibold bg-[#5E7C0A]/10 text-[#5E7C0A] px-2.5 py-1 rounded-full">
+              Operations Overview
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-heading font-black text-[#111111] tracking-tight truncate">
+            Site Watchlist
+          </h1>
+          <p className="text-sm text-gray-500 font-body">
+            Prioritise daily maintenance and field checks using each site's next-day outage risk.
+          </p>
+        </div>
+        <span className="self-start sm:self-center inline-flex items-center space-x-1.5 bg-[#E5CF00]/20 text-[#111111] px-3.5 py-1.5 rounded-full text-xs font-bold flex-shrink-0">
+          <Activity className="w-3.5 h-3.5 text-[#5E7C0A]" />
+          <span>{meta?.horizon_days ?? 1}-Day Horizon</span>
+        </span>
+      </div>
+
+      {/* Upload Box Container with strict viewport containment */}
+      <div className="w-full bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm overflow-hidden min-w-0 box-border">
+        <UploadBox onUpload={onUpload} busy={busy} />
+      </div>
+
+      {/* Summary Statistics & Main Watchlist Table */}
+      {summary && (
+        <>
+          {/* Summary Stat Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 w-full min-w-0">
+            <Stat label="High Risk" value={summary.high} level="High" meta={meta} />
+            <Stat label="Elevated Risk" value={summary.elevated} level="Elevated" meta={meta} />
+            <Stat label="Unusual Behavior" value={summary.unusual} />
+            <Stat label="Total Monitored" value={summary.sites} />
+          </div>
+
+          {/* Ranked Sites Panel */}
+          <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6 overflow-hidden min-w-0 box-border">
+            
+            {/* Panel Heading */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4 min-w-0">
+              <div className="min-w-0">
+                <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold truncate">
+                  Latest Run · {summary.as_of_min === summary.as_of_max ? summary.as_of_max : `${summary.as_of_min} – ${summary.as_of_max}`}
+                </p>
+                <h2 className="text-xl font-heading font-bold text-[#111111]">Ranked Sites</h2>
+              </div>
+              <span className="text-xs font-semibold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/60 flex-shrink-0">
+                {visibleSites.length} of {run.sites?.length || 0} sites · {run.latency_ms} ms
+              </span>
+            </div>
+
+            {/* Input Warnings Banner */}
+            {run.warnings?.length > 0 && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start space-x-3 text-amber-900 min-w-0">
+                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="space-y-1 min-w-0 flex-1">
+                  <strong>Input Warnings Detected</strong>
+                  <ul className="list-disc list-inside text-xs space-y-1 text-amber-800 break-words">
+                    {run.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* Filter Controls Bar */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-100 min-w-0">
+              
+              {/* Search input */}
+              <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
+                <span>Search Sites</span>
+                <div className="relative min-w-0">
+                  <Search className="absolute inset-y-0 left-3 my-auto w-4 h-4 text-gray-400" />
+                  <input 
+                    value={query} 
+                    onChange={(event) => setQuery(event.target.value)} 
+                    placeholder="Find a site..." 
+                    className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#5E7C0A]/20 focus:border-[#5E7C0A]"
+                  />
+                </div>
+              </label>
+
+              {/* Risk Level Filter */}
+              <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
+                <span>Risk Level</span>
+                <select 
+                  value={riskFilter} 
+                  onChange={(event) => setRiskFilter(event.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#5E7C0A]/20 focus:border-[#5E7C0A]"
+                >
+                  <option>All</option>
+                  {(meta?.levels || []).map(({ level }) => <option key={level}>{level}</option>)}
+                </select>
+              </label>
+
+              {/* Unusual Behavior Filter */}
+              <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
+                <span>Unusual Behavior</span>
+                <select 
+                  value={unusualFilter} 
+                  onChange={(event) => setUnusualFilter(event.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#5E7C0A]/20 focus:border-[#5E7C0A]"
+                >
+                  <option>All</option>
+                  <option>Very unusual</option>
+                  <option>Unusual</option>
+                  <option>Typical</option>
+                </select>
+              </label>
+
+            </div>
+
+            {/* Sites Table Wrapper */}
+            <div className="w-full overflow-x-auto rounded-2xl border border-gray-100 min-w-0">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-100">
+                    <th className="p-3.5">Site ID</th>
+                    <th className="p-3.5">As Of</th>
+                    <th className="p-3.5">Risk Level</th>
+                    <th className="p-3.5">Risk Score</th>
+                    <th className="p-3.5">Percentile</th>
+                    <th className="p-3.5">Behavior</th>
+                    <th className="p-3.5">Main Area</th>
+                    <th className="p-3.5">Top Drivers</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-body">
+                  {visibleSites.map((site) => (
+                    <tr 
+                      key={site.site} 
+                      className="hover:bg-gray-50/50 transition-colors cursor-pointer" 
+                      onClick={() => onSelect(site)}
+                    >
+                      <td className="p-3.5 font-semibold text-[#111111]">
+                        <button 
+                          className="text-[#5E7C0A] hover:underline flex items-center space-x-1 font-bold" 
+                          onClick={(event) => { event.stopPropagation(); onSelect(site); }}
+                        >
+                          <span>{site.site}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                      <td className="p-3.5 text-gray-600">{site.as_of}</td>
+                      <td className="p-3.5"><RiskBadge level={site.risk_level} meta={meta} /></td>
+                      <td className="p-3.5 font-mono font-bold text-[#111111]">{Number(site.risk_score_pct).toFixed(1)}%</td>
+                      <td className="p-3.5 text-gray-600">{site.percentile}%</td>
+                      <td className="p-3.5 text-gray-600">{site.unusual}</td>
+                      <td className="p-3.5 text-gray-600">{site.main_area}</td>
+                      <td className="p-3.5 text-gray-500 truncate max-w-xs">{site.top_drivers?.join(', ') || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!visibleSites.length && (
+                <div className="py-12 text-center text-gray-400 space-y-1">
+                  <p className="text-sm font-medium">No sites match these active filters.</p>
+                  <p className="text-xs">Try clearing search terms or changing risk level filters.</p>
+                </div>
+              )}
+            </div>
+
+          </section>
+        </>
+      )}
+
+      {/* Saved Run History Panel */}
+      <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-4 min-w-0 box-border">
+        <div className="border-b border-gray-100 pb-3 min-w-0">
+          <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Saved History</p>
+          <h2 className="text-xl font-heading font-bold text-[#111111]">Previous Runs</h2>
+        </div>
+
+        {runs.length ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 min-w-0">
+            {runs.map((item) => (
+              <button 
+                key={item.run_id} 
+                className="flex items-center justify-between p-4 bg-gray-50 hover:bg-[#E5CF00]/10 border border-gray-200/60 hover:border-[#E5CF00] rounded-2xl transition-all text-left group min-w-0"
+                onClick={() => onOpenRun(item.run_id)}
+              >
+                <div className="space-y-1 truncate pr-2 min-w-0 flex-1">
+                  <p className="text-sm font-bold text-[#111111] truncate group-hover:text-[#5E7C0A] transition-colors">
+                    {item.filename || 'JSON Input Run'}
+                  </p>
+                  <p className="text-xs text-gray-400 truncate">{item.created_at} · {item.sites} sites</p>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <span className="inline-block bg-white border border-gray-200 px-2.5 py-1 rounded-xl text-xs font-semibold text-gray-700 shadow-sm">
+                    {item.high} High / {item.elevated} Elev
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="py-8 text-center text-gray-400 text-xs italic">
+            No saved runs yet. Upload a file above to create your first operational watchlist.
+          </div>
+        )}
+      </section>
+
     </div>
-    <section className="panel"><div className="panel-heading"><div><p className="eyebrow">Latest run · {summary.as_of_min === summary.as_of_max ? summary.as_of_max : `${summary.as_of_min} – ${summary.as_of_max}`}</p><h2>Ranked sites</h2></div><span className="muted">{visibleSites.length} of {run.sites?.length || 0} sites · {run.latency_ms} ms</span></div>
-      {run.warnings?.length > 0 && <div className="warning-list"><strong>Input warnings</strong><ul>{run.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
-      <div className="filters"><label>Search sites<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a site" /></label><label>Risk level<select value={riskFilter} onChange={(event) => setRiskFilter(event.target.value)}><option>All</option>{(meta?.levels || []).map(({ level }) => <option key={level}>{level}</option>)}</select></label><label>Unusual behaviour<select value={unusualFilter} onChange={(event) => setUnusualFilter(event.target.value)}><option>All</option><option>Very unusual</option><option>Unusual</option><option>Typical</option></select></label></div>
-      <div className="table-scroll"><table><thead><tr><th>Site</th><th>As of</th><th>Risk level</th><th>Risk score</th><th>Percentile</th><th>Unusual behaviour</th><th>Main area</th><th>Top drivers</th></tr></thead>
-        <tbody>{visibleSites.map((site) => <tr key={site.site} className="clickable-row" onClick={() => onSelect(site)}>
-          <td><button className="table-link" onClick={(event) => { event.stopPropagation(); onSelect(site); }}>{site.site}</button></td><td>{site.as_of}</td>
-          <td><RiskBadge level={site.risk_level} meta={meta} /></td><td><strong>{Number(site.risk_score_pct).toFixed(1)}%</strong></td><td>{site.percentile}%</td><td>{site.unusual}</td><td>{site.main_area}</td><td>{site.top_drivers?.join(', ') || '—'}</td>
-        </tr>)}</tbody></table>{!visibleSites.length && <p className="muted empty-state">No sites match these filters.</p>}</div>
-    </section></>}
-    <section className="panel"><div className="panel-heading"><div><p className="eyebrow">Saved history</p><h2>Previous runs</h2></div></div>
-      {runs.length ? <div className="run-list">{runs.map((item) => <button key={item.run_id} className="run-item" onClick={() => onOpenRun(item.run_id)}>
-        <span><strong>{item.filename || 'JSON input'}</strong><small>{item.created_at} · {item.sites} sites</small></span><span>{item.high} high · {item.elevated} elevated</span>
-      </button>)}</div> : <p className="muted">No saved runs yet. Upload a file to create the first watchlist.</p>}
-    </section>
-  </div>;
+  );
 }
