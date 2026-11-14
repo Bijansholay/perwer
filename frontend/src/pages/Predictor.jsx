@@ -3,7 +3,7 @@ import { explainRows, getManualForm, getSite, scoreFile } from '../api/client.js
 import SiteAnalytics from './SiteAnalytics.jsx';
 import { Upload, FileSpreadsheet, Edit3, ArrowRight, Loader2, AlertTriangle, Activity, Database } from 'lucide-react';
 
-export default function Predictor({ meta, onError, onClearError, onRunCreated }) {
+export default function Predictor({ meta, onError, onClearError, onRunCreated, rateLimited = false }) {
   const [form, setForm] = useState(null);
   const [mode, setMode] = useState('upload'); // 'upload' | 'manual'
   const [busy, setBusy] = useState(false);

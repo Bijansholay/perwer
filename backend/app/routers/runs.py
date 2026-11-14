@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.auth.deps import get_current_user
 from app.db import get_db
-from app.models_db import Run, SiteResult
+from app.models_db import Run, SiteResult, User
 from app.serializers import to_jsonable
 from app.validation import APIError
 
@@ -62,19 +63,23 @@ def list_runs(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    total = db.scalar(select(func.count()).select_from(Run)) or 0
+    scope = [] if user.role in {"admin", "super_admin"} else [Run.owner_id == user.id]
+    total = db.scalar(select(func.count()).select_from(Run).where(*scope)) or 0
     rows = db.scalars(
-        select(Run).order_by(Run.created_at.desc(), Run.id.desc()).offset((page - 1) * page_size).limit(page_size)
+        select(Run).where(*scope).order_by(Run.created_at.desc(), Run.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
     return to_jsonable({"runs": [_run_summary(run) for run in rows], "page": page, "page_size": page_size, "total": total})
 
 
 @router.get("/runs/{run_id}")
-def get_run(run_id: str, db: Session = Depends(get_db)):
+def get_run(run_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     run = db.get(Run, run_id)
     if run is None:
         raise APIError(404, "RUN_NOT_FOUND", f"Run '{run_id}' was not found.", {"run_id": run_id})
+    if user.role not in {"admin", "super_admin"} and run.owner_id != user.id:
+        raise APIError(403, "FORBIDDEN", "You do not have access to this run.")
     site_rows = list(run.site_results)
     site_rows.sort(key=lambda row: (_LEVEL_ORDER.get(row.risk_level, 9), -row.risk_score_pct))
     return to_jsonable(
@@ -103,9 +108,12 @@ def get_run(run_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/runs/{run_id}/sites/{site_id:path}")
-def get_site_detail(run_id: str, site_id: str, db: Session = Depends(get_db)):
-    if db.get(Run, run_id) is None:
+def get_site_detail(run_id: str, site_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    run = db.get(Run, run_id)
+    if run is None:
         raise APIError(404, "RUN_NOT_FOUND", f"Run '{run_id}' was not found.", {"run_id": run_id})
+    if user.role not in {"admin", "super_admin"} and run.owner_id != user.id:
+        raise APIError(403, "FORBIDDEN", "You do not have access to this run.")
     result = db.scalar(select(SiteResult).where(SiteResult.run_id == run_id, SiteResult.site_id == site_id))
     if result is None:
         raise APIError(

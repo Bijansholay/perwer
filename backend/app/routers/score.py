@@ -10,11 +10,12 @@ import pandas as pd
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
+from app.auth.deps import get_current_user
 from app.config import settings
 from app.db import get_db
 from app.engine import load_artifact, score_df
 from app.explanations import build_site_explanation
-from app.models_db import Run, SiteResult
+from app.models_db import Run, SiteResult, User
 from app.schemas import ScoreResponse, SiteExplanation
 from app.serializers import to_jsonable
 from app.validation import APIError, ParsedInput, parse_request, validate_frame
@@ -39,7 +40,12 @@ def _watchlist_row(row: pd.Series) -> dict:
 
 
 @router.post("/score", response_model=ScoreResponse)
-def score(request: Request, input_data: ParsedInput = Depends(parse_request), db: Session = Depends(get_db)):
+def score(
+    request: Request,
+    input_data: ParsedInput = Depends(parse_request),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     """Score a daily-record upload. This sync endpoint runs in FastAPI's threadpool."""
     artifact = load_artifact()
     frame, warnings = validate_frame(input_data.frame, artifact)
@@ -85,6 +91,7 @@ def score(request: Request, input_data: ParsedInput = Depends(parse_request), db
 
     run_record = Run(
         id=run_id,
+        owner_id=user.id,
         created_at=created_datetime,
         filename=(input_data.filename[:255] if input_data.filename else None),
         source=input_data.source,

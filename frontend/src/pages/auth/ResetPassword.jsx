@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
 import AuthLayout from '../../components/AuthLayout';
-import toast from 'react-hot-toast';
+import { resetPassword } from '../../api/client.js';
+import useAuthFeedback from '../../hooks/useAuthFeedback.js';
 
 export default function ResetPassword({ onSwitchPage }) {
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [strength, setStrength] = useState(0);
+  const { errorMessage, retryAfter, clearError, showError } = useAuthFeedback();
+  const strengthLabels = ['Very weak', 'Weak', 'Fair', 'Good', 'Strong'];
+  const strengthColors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-lime-600', 'bg-green-600'];
 
   useEffect(() => {
     // Read token from URL fragment (#token=XXXX) for security
@@ -22,27 +27,32 @@ export default function ResetPassword({ onSwitchPage }) {
     }
   }, []);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    let active = true;
+    if (!password) { setStrength(0); return undefined; }
+    import('zxcvbn').then(({ default: zxcvbn }) => {
+      if (active) setStrength(zxcvbn(password).score);
+    });
+    return () => { active = false; };
+  }, [password]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (password.length < 12) {
-      toast.error('Password must be at least 12 characters long.');
-      return;
-    }
-
+    clearError();
+    if (!token) { showError(new Error('This link is invalid or has expired.')); return; }
     if (password !== confirmPassword) {
-      toast.error('Passwords do not match.');
+      showError(new Error('Passwords do not match.'));
       return;
     }
-
     setLoading(true);
-
-    // Simulate POST /auth/reset-password call
-    setTimeout(() => {
+    try {
+      await resetPassword(token, password);
       setLoading(false);
-      toast.success('Password successfully reset! Please sign in.');
-      if (onSwitchPage) onSwitchPage('login');
-    }, 1000);
+      if (onSwitchPage) onSwitchPage('login', 'Password reset. Please sign in.');
+    } catch (error) {
+      setLoading(false);
+      showError(error);
+    }
   };
 
   return (
@@ -51,6 +61,7 @@ export default function ResetPassword({ onSwitchPage }) {
       subtitle="Enter a new secure password for your account"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMessage && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{errorMessage}{retryAfter > 0 ? ` Try again in ${retryAfter}s.` : ''}</p>}
         
         {!token && (
           <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-xl text-xs">
@@ -79,6 +90,10 @@ export default function ResetPassword({ onSwitchPage }) {
             <ShieldCheck className={`w-3.5 h-3.5 ${password.length >= 12 ? 'text-[#5E7C0A]' : 'text-gray-400'}`} />
             <span>Minimum 12 characters required</span>
           </div>
+          {password && <div aria-live="polite" className="space-y-1 pt-1">
+            <div className="h-1.5 overflow-hidden rounded-full bg-gray-200"><div className={`h-full transition-all ${strengthColors[strength]}`} style={{ width: `${(strength + 1) * 20}%` }} /></div>
+            <p className="text-[11px] text-gray-500">Password strength: {strengthLabels[strength]}</p>
+          </div>}
         </div>
 
         {/* Confirm Password */}
@@ -102,7 +117,7 @@ export default function ResetPassword({ onSwitchPage }) {
 
         <button 
           type="submit" 
-          disabled={loading || password.length < 12}
+          disabled={loading || retryAfter > 0 || !token || password.length < 12 || password.length > 128}
           className="w-full mt-2 py-3.5 px-4 bg-[#111111] hover:bg-[#5E7C0A] text-white font-semibold rounded-2xl shadow-lg transition-all duration-200 flex items-center justify-center space-x-2 disabled:opacity-50"
         >
           {loading ? (
@@ -112,7 +127,7 @@ export default function ResetPassword({ onSwitchPage }) {
             </>
           ) : (
             <>
-              <span className="text-sm">Reset Password</span>
+              <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Reset Password'}</span>
               <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
             </>
           )}

@@ -10,13 +10,13 @@ The model artifact currently has `demo: true` and was trained on invented data. 
 
 - Python 3.12
 - PostgreSQL for deployed use, or SQLite for local development
-- Docker and Docker Compose for the container workflow
+- Redis for rate limiting (auth routes fail closed if Redis is unavailable)
 
 Model-sensitive dependencies are pinned to the artifact's required versions in `requirements.txt`. CatBoost is an optional extra in `requirements-catboost.txt`; install it only if the selected artifact requires it. Only load artifacts from the trusted training pipeline. Joblib artifacts are Python pickles.
 
-Copy the trusted artifact to `models/mast_warning_model.joblib` before starting the API. The API exits with a clear error when the configured artifact is missing; the artifact is not committed or copied into the Docker image.
+Copy the trusted artifact to `models/mast_warning_model.joblib` before scoring. The API can start its authentication routes without the model, but scoring and model metadata remain unavailable until the artifact is installed. The artifact is intentionally excluded from Git.
 
-On macOS, a native LightGBM install may need the OpenMP runtime: install it with `brew install libomp`. The Docker image installs Linux `libgomp1` instead.
+On macOS, a native LightGBM install may need the OpenMP runtime: install it with `brew install libomp`.
 
 ## Run locally with SQLite
 
@@ -27,56 +27,71 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-cp .env.example .env
+cp -n .env.example .env
+# Set DATABASE_URL=sqlite:///./mast_warning.db plus JWT_SECRET and SUPER_ADMIN_EMAIL.
 alembic upgrade head
+python -m app.create_admin
 uvicorn app.main:app --reload
 ```
 
-The local API expects `backend/models/mast_warning_model.joblib` unless `MODEL_PATH` is set to another available artifact.
+Generate `JWT_SECRET` with `openssl rand -base64 48`. Set `SUPER_ADMIN_EMAIL` before running the seed command and make sure Redis is running at `REDIS_URL` (default `redis://localhost:6379/0`). For local development without email delivery, set `EMAIL_PROVIDER=console`; to test Resend, set `RESEND_API_KEY` and a verified `MAIL_FROM`. The local API expects `backend/models/mast_warning_model.joblib` for scoring; auth can start without it.
 
-For local tests and test-client tooling, also install `pip install -r requirements-dev.txt`. The Docker image installs only production dependencies.
+For local tests and test-client tooling, also install `pip install -r requirements-dev.txt`.
 
-The API listens at `http://127.0.0.1:8000`. Interactive OpenAPI docs are at `/docs`. Local SQLite data is stored in `mast_warning.db`.
+The API listens at `http://127.0.0.1:8000`. Interactive OpenAPI docs are at `/docs`. Local SQLite data is stored in `mast_warning.db`. Set a valid `RESEND_API_KEY` and verified `MAIL_FROM` in `.env` to receive setup and password links. On macOS, install/start Redis with `brew install redis` and `brew services start redis`.
 
 To use another database or model file, set `DATABASE_URL` or `MODEL_PATH` in `.env`. PostgreSQL URLs using either `postgresql://` or `postgres://` are automatically routed through psycopg 3. Run `alembic upgrade head` after changing the database URL.
 
-## Run with Docker Compose and PostgreSQL
-
-Run the monorepo Compose stack from the repository root:
-
-```bash
-cp backend/.env.example .env
-cp /path/to/trusted/mast_warning_model.joblib backend/models/mast_warning_model.joblib
-docker compose up --build
-```
-
-Compose starts PostgreSQL, waits for its health check, applies migrations, and starts the API on port 8000 plus the nginx frontend on port 8080. Browser API traffic passes through nginx, which adds `API_KEY` on the server side when configured. Persistent database data is held in the `postgres_data` volume. Optional uploaded files use the `uploads` volume.
-
-Stop the services from the repository root with:
-
-```bash
-docker compose down
-```
-
-The Compose credentials in `.env.example` are for local development. Change them for shared environments. Keep `API_KEY` empty during local Vite development; the key is never sent from browser code. In deployments, the API key is a service guard only. Real user authentication (login or SSO) must follow the organisation's platform pattern and is not implemented here.
+The `.env.example` contains blank secret fields. Fill them before starting the API; there are no fallback JWT, database, or email sender credentials. For Render, use Supabase's Session pooler connection string and set a Redis-compatible `REDIS_URL` in Render's Environment settings.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `MODEL_PATH` | `models/mast_warning_model.joblib` | Trusted model artifact path |
-| `DATABASE_URL` | `sqlite:///./mast_warning.db` | SQLAlchemy database URL |
-| `API_KEY` | empty | If set, require `X-API-Key` on all `/api/v1` endpoints |
+| `DATABASE_URL` | set explicitly | SQLAlchemy URL: local SQLite, or the Supabase PostgreSQL URL for local/production use |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Comma-separated allowed browser origins |
 | `MAX_UPLOAD_MB` | `25` | Maximum upload or JSON request size |
 | `STORE_UPLOADS` | `false` | Save uploaded source files under `storage/uploads/{run_id}/` after scoring |
 | `RETENTION_DAYS` | `90` | Retention window used by the manual `cleanup_old_runs()` helper |
+| `APP_ENV` | `development` | Use `production` to enforce production cookie and signing-key settings |
+| `JWT_SECRET` | required | HS256 signing key, minimum 32 random bytes |
+| `JWT_KID` / `JWT_KEYRING` | `primary` / `{}` | Current key id and JSON map of previous key ids to secrets for rotation |
+| `SESSION_DAYS` | `3` | Fixed JWT cookie lifetime; startup rejects values other than 3 |
+| `COOKIE_SECURE` | `false` | Secure cookie flag; must be true in production |
+| `FRONTEND_BASE_URL` | `http://localhost:5173` | Trusted base used to generate one-time email links |
+| `ALLOWED_ORIGINS` | local web/Vite origins | Origins allowed by the CSRF check |
+| `SUPER_ADMIN_EMAIL` | required | Email identity allowed to hold the primary super-admin role |
+| `REDIS_URL` | `redis://localhost:6379/0` | Auth and API rate-limit store |
+| `TRUSTED_PROXY_IPS` | loopback | Exact IPs/CIDRs allowed to provide the forwarded client address |
+| `EMAIL_PROVIDER` | `console` | `resend` for delivery through Resend; `console` is for local development |
+| `RESEND_API_KEY` / `MAIL_FROM` | required when using Resend | Resend API key and verified sender identity |
+| `SETUP_TOKEN_HOURS` / `RESET_TOKEN_HOURS` | `48` / `1` | One-time setup and password-reset link lifetimes |
+
+## Deploy on Render
+
+Use Render for the API and Vercel for the frontend. Vercel's external rewrite needs a publicly reachable Render URL; it cannot route to Render's private-network hostname. The API still authenticates all protected endpoints and applies application rate limits.
+
+1. Create a Render **Web Service** for the API from this repository. Set root directory `backend`, select Python runtime, build command `pip install -r requirements.txt`, and start command `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set health check path `/health`, add the production variables from the repository root's `render.env.example` in Render's Environment settings, and copy the service's public `https://...onrender.com` URL. See [Render's FastAPI deploy guide](https://render.com/docs/deploy-fastapi).
+2. Create a Render **Key Value** Redis instance in the same region and use its internal URL as `REDIS_URL` on the API.
+3. In the Render API environment, set `FRONTEND_BASE_URL`, `ALLOWED_ORIGINS`, and `CORS_ORIGINS` to the exact Vercel origin (for example `https://your-app.vercel.app` or your custom domain). Set `APP_ENV=production` and `COOKIE_SECURE=true`.
+4. In Vercel, set the project root directory to `frontend`; use `npm run build` and output directory `dist`. Replace `replace-with-your-render-api.onrender.com` in `frontend/vercel.json` with the Render service hostname, then deploy. The Vercel rewrite keeps the browser URL on the Vercel origin while forwarding `/api` and `/health` to Render, so the app's `SameSite=Strict` HttpOnly cookie remains same-origin.
+
+Render web services must bind to `PORT` (default 10000). Render Key Value provides an internal Redis URL for services in the same region. See [Render web services](https://render.com/docs/web-services), [private networking](https://render.com/docs/private-network), and [Key Value](https://render.com/docs/key-value). Vercel's external rewrites act as a reverse proxy; see [Vercel rewrites](https://vercel.com/docs/routing/rewrites).
+
+For Supabase, copy the Session pooler URL from the project's **Connect** dialog into `DATABASE_URL`. Render is listed as IPv4-only by Supabase, so use the shared pooler's IPv4-compatible session mode; this API is a persistent backend, not a serverless function. Copy the entire connection URL and percent-encode any reserved characters in the database password. Supabase documents the [IPv4 compatibility options](https://supabase.com/docs/guides/platform/ipv4-address) and [Postgres connection modes](https://supabase.com/docs/guides/database/connecting-to-postgres).
+
+This backend connects to Supabase Postgres through SQLAlchemy, so it needs `DATABASE_URL`; it does not need a Supabase anon key or `service_role` key.
+
+The trusted model artifact is not in the repository, so add it separately if production scoring is required.
 
 Raw uploaded files are not stored by default. JSON requests are never written as upload files. The artifact is loaded once at startup. `/health` reports package-version differences from the model card as warnings; mismatches do not stop startup.
 
 ## API
 
-All application routes are under `/api/v1`, except `/health`. Responses use snake_case keys, ISO dates, and JSON-safe numbers. Missing or non-finite numeric values serialize as `null`.
+Approved sign-ups receive the `user` role. `SUPER_ADMIN_EMAIL` is seeded with `python -m app.create_admin`; that account can create admins through `POST /api/v1/admin/admins` or the Admin Panel. Regular admins cannot create or manage other admin accounts. Admin MFA is deferred. Rejected email addresses stay attached to their rejected account and cannot submit another request unless an administrator changes the account record.
+
+All application routes are under `/api/v1`, except `/health`. Responses use snake_case keys, ISO dates, and JSON-safe numbers. Missing or non-finite numeric values serialize as `null`. Authenticated routes use a signed HttpOnly cookie; every state-changing browser request also requires `X-Requested-With: perwer` and a permitted Origin.
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -90,6 +105,17 @@ All application routes are under `/api/v1`, except `/health`. Responses use snak
 | `GET` | `/api/v1/runs` | List saved runs, newest first; accepts `page` and `page_size` |
 | `GET` | `/api/v1/runs/{run_id}` | Run summary and saved site watchlist |
 | `GET` | `/api/v1/runs/{run_id}/sites/{site_id}` | Full saved explanation for one site |
+| `POST` | `/api/v1/auth/signup-request` | Submit an email for admin approval; always returns the same 202 message |
+| `POST` | `/api/v1/auth/login` | Verify active credentials and set the 3-day session cookie |
+| `POST` / `GET` | `/api/v1/auth/logout`, `/api/v1/auth/me` | Clear session / inspect current account and expiry |
+| `POST` | `/api/v1/auth/set-password`, `/forgot-password`, `/reset-password`, `/change-password` | Activate an approved account or manage its password |
+| `POST` | `/api/v1/admin/admins` | Super-admin only; create an admin and send a one-time password setup link |
+| `GET` | `/api/v1/admin/signup-requests` | Admin-only paged request list, filtered by status |
+| `POST` | `/api/v1/admin/signup-requests/{id}/approve`, `/reject` | Admin-only approval/rejection and email delivery |
+| `GET` | `/api/v1/admin/users` | Admin-only account list |
+| `POST` | `/api/v1/admin/users/{id}/disable`, `/enable`, `/force-logout` | Admin-only account state/session actions |
+
+The configured super admin is created with `python -m app.create_admin`; there is no public admin registration route. The super admin creates regular admins through the admin endpoint/UI. Setup and reset tokens are random, single-use, stored only as SHA-256 hashes, and sent by Resend. Runs created by a signed-in user are scoped to that account; admins can see all runs. Legacy runs without an owner remain admin-only.
 
 Site IDs containing reserved URL characters, including `/`, are supported by the site-detail route. URL-encode the site ID when constructing the request URL.
 
@@ -122,7 +148,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/score \
   --data '{"rows":[{"IHS Site ID":"SITE-001","Day":"06/06/2026","SiteDown H":0}]}'
 ```
 
-If `API_KEY` is configured, add `-H 'X-API-Key: your-key'` to every `/api/v1` request. `/health` remains unauthenticated.
+For command-line calls, first sign in with `curl -c cookies.txt` and retain the cookie jar; include `-b cookies.txt` on later requests. Every POST also needs `-H 'X-Requested-With: perwer'`. `/health` remains unauthenticated.
 
 The stateless explanation endpoint accepts `site_id` in the multipart form, as a JSON field beside `rows`, or as a query parameter. Example:
 
@@ -141,7 +167,7 @@ Errors have this shape:
 {"error":{"code":"BAD_DATES","message":"The Day column contains values that could not be parsed as day-first dates.","details":{"reason":"..."}}}
 ```
 
-Validation codes include `FILE_TOO_LARGE`, `UNSUPPORTED_FILE`, `UNREADABLE_FILE`, `MISSING_COLUMNS`, `BAD_DATES`, `FUTURE_DATES`, `NO_SCORABLE_SITES`, `RUN_NOT_FOUND`, `SITE_NOT_FOUND`, and `UNAUTHORIZED`. Missing-column errors name the required columns in `message` and expose them in both `details.missing` and `details.missing_columns`; date parsing errors include the reason in `details.reason`. Unexpected server errors return `INTERNAL_ERROR`; the traceback is logged without returning internal details to the caller.
+Codes include `FILE_TOO_LARGE`, `UNSUPPORTED_FILE`, `UNREADABLE_FILE`, `MISSING_COLUMNS`, `BAD_DATES`, `FUTURE_DATES`, `NO_SCORABLE_SITES`, `RUN_NOT_FOUND`, `SITE_NOT_FOUND`, `INVALID_CREDENTIALS`, `NOT_AUTHENTICATED`, `SESSION_EXPIRED`, `FORBIDDEN`, `CSRF_FAILED`, `TOKEN_INVALID`, `WEAK_PASSWORD`, `RATE_LIMITED`, and `VALIDATION_ERROR`. Rate-limit responses include `Retry-After`. Unexpected server errors return `INTERNAL_ERROR`; the traceback is logged without returning internal details to the caller.
 
 ## Database and retention
 
@@ -151,7 +177,7 @@ Apply schema changes with Alembic:
 alembic upgrade head
 ```
 
-Each score run stores summary counts and warnings. Each site result stores the watchlist fields plus its full explanation JSON. Raw input rows are not stored. The schema includes UUID-string IDs, a unique `(run_id, site_id)` constraint, foreign-key cascade deletion, and indexes for run creation time and site lookups.
+Each score run stores its owner id, summary counts, and warnings. Each site result stores the watchlist fields plus its full explanation JSON. Raw input rows are not stored. The schema includes users, one-time tokens, audit events, UUID-string IDs, a unique `(run_id, site_id)` constraint, foreign-key cascade deletion, and indexes for run creation time, ownership, and site lookups.
 
 The run summary's `as_of_min` and `as_of_max` are calculated from the scored sites' latest observed dates, matching the `as_of` values returned for each site.
 

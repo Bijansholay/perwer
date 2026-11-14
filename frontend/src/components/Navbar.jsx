@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { User, ShieldCheck, Activity, Cpu, LogOut, Settings, ChevronDown, Menu, X } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 
-export default function Navbar({ page, setPage, apiStatus, userName = "Unknown", userRole = "user" }) {
+export default function Navbar({ page, setPage, apiStatus, userName = "Unknown", userRole = "user", expiresAt, onLogout }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -12,7 +12,7 @@ export default function Navbar({ page, setPage, apiStatus, userName = "Unknown",
     { id: 'watchlist', label: 'Watchlist', icon: ShieldCheck },
     { id: 'model', label: 'Model Card', icon: Cpu },
     // Conditionally show Admin Panel only if role is admin
-    ...(userRole === 'admin' ? [{ id: 'admin', label: 'Admin Panel', icon: ShieldCheck }] : []),
+    ...(userRole === 'admin' || userRole === 'super_admin' ? [{ id: 'admin', label: 'Admin Panel', icon: ShieldCheck }] : []),
   ];
 
   // Close desktop dropdown when clicking outside
@@ -26,9 +26,10 @@ export default function Navbar({ page, setPage, apiStatus, userName = "Unknown",
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [dropdownRef]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setDropdownOpen(false);
     setMobileMenuOpen(false);
+    await onLogout?.();
     toast.success("Logged out successfully!", {
       style: {
         borderRadius: '12px',
@@ -117,6 +118,7 @@ export default function Navbar({ page, setPage, apiStatus, userName = "Unknown",
               <div className="text-right">
                 <p className="text-xs text-gray-400 font-body">Welcome back,</p>
                 <p className="text-sm font-heading font-bold text-[#111111]">{userName}</p>
+                <p className="text-[10px] capitalize text-gray-500">{userRole} · expires {expiresAt ? new Date(expiresAt).toLocaleDateString() : '—'}</p>
               </div>
 
               <div 
@@ -134,6 +136,8 @@ export default function Navbar({ page, setPage, apiStatus, userName = "Unknown",
                   <div className="px-4 py-2 border-b border-gray-100">
                     <p className="text-xs text-gray-400">Signed in as</p>
                     <p className="text-sm font-bold text-[#111111] truncate">{userName}</p>
+                    <p className="mt-1 text-xs capitalize text-gray-500">Role: {userRole}</p>
+                    {expiresAt && <p className="mt-1 text-xs text-gray-500">Session expires {new Date(expiresAt).toLocaleString()}</p>}
                   </div>
 
                   <button 
@@ -170,6 +174,8 @@ export default function Navbar({ page, setPage, apiStatus, userName = "Unknown",
               <div>
                 <p className="text-xs text-gray-400 font-body">Signed in as</p>
                 <p className="text-sm font-heading font-bold text-[#111111]">{userName}</p>
+                <p className="text-xs capitalize text-gray-500">Role: {userRole}</p>
+                {expiresAt && <p className="mt-0.5 text-[11px] text-gray-500">Expires {new Date(expiresAt).toLocaleString()}</p>}
               </div>
             </div>
 

@@ -1,29 +1,28 @@
 import React, { useState } from 'react';
 import { Mail, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import AuthLayout from '../../components/AuthLayout';
-import toast from 'react-hot-toast';
+import { signupRequest } from '../../api/client.js';
+import useAuthFeedback from '../../hooks/useAuthFeedback.js';
 
 export default function Signup({ onSwitchPage }) {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [confirmationMessage, setConfirmationMessage] = useState('');
+  const { errorMessage, retryAfter, clearError, showError } = useAuthFeedback();
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!email) {
-      toast.error('Please enter your email address.');
-      return;
-    }
-
+    clearError();
     setLoading(true);
-
-    // Simulate approval request endpoint call (POST /auth/signup-request)
-    setTimeout(() => {
+    signupRequest(email).then((result) => {
       setLoading(false);
       setSubmitted(true);
-      // Generic success message required by spec (prevents account enumeration)
-      toast.success('Request received.');
-    }, 1000);
+      setConfirmationMessage(result.message);
+    }).catch((error) => {
+      setLoading(false);
+      showError(error);
+    });
   };
 
   return (
@@ -39,7 +38,7 @@ export default function Signup({ onSwitchPage }) {
           <div className="space-y-2">
             <h3 className="font-heading font-bold text-lg text-[#111111]">Request Submitted</h3>
             <p className="text-xs text-gray-600 font-body leading-relaxed">
-              Thanks. If your request can be considered, you will get an email once an admin has reviewed it.
+              {confirmationMessage}
             </p>
           </div>
           <button 
@@ -52,6 +51,7 @@ export default function Signup({ onSwitchPage }) {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {errorMessage && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{errorMessage}{retryAfter > 0 ? ` Try again in ${retryAfter}s.` : ''}</p>}
           
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Work Email Address</label>
@@ -76,7 +76,7 @@ export default function Signup({ onSwitchPage }) {
 
           <button 
             type="submit" 
-            disabled={loading}
+            disabled={loading || retryAfter > 0}
             className="w-full mt-2 py-3.5 px-4 bg-[#111111] hover:bg-[#5E7C0A] text-white font-semibold rounded-2xl shadow-lg transition-all duration-200 flex items-center justify-center space-x-2 disabled:opacity-50"
           >
             {loading ? (
@@ -86,7 +86,7 @@ export default function Signup({ onSwitchPage }) {
               </>
             ) : (
               <>
-                <span className="text-sm">Submit for Approval</span>
+                <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Submit for Approval'}</span>
                 <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
               </>
             )}

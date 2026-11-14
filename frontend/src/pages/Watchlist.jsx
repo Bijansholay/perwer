@@ -16,7 +16,7 @@ function Stat({ label, value, level, meta }) {
   );
 }
 
-export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSelect, onOpenRun }) {
+export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSelect, onOpenRun, rateLimited = false }) {
   const [riskFilter, setRiskFilter] = useState('All');
   const [unusualFilter, setUnusualFilter] = useState('All');
   const [query, setQuery] = useState('');
@@ -56,7 +56,7 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
 
       {/* Upload Box Container with strict viewport containment */}
       <div className="w-full bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm overflow-hidden min-w-0 box-border">
-        <UploadBox onUpload={onUpload} busy={busy} />
+        <UploadBox onUpload={onUpload} busy={busy} rateLimited={rateLimited} />
       </div>
 
       {/* Summary Statistics & Main Watchlist Table */}

@@ -4,12 +4,24 @@ const HEALTH_URL = API_BASE.startsWith('/') ? '/health' : `${API_BASE.replace(/\
 
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const method = (options.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers.set('X-Requested-With', 'perwer');
+  const response = await fetch(`${API_BASE}${path}`, { ...options, method, headers, credentials: 'same-origin' });
   const contentType = response.headers.get('content-type') || '';
   const payload = contentType.includes('application/json') ? await response.json() : await response.text();
   if (!response.ok) {
     const message = payload?.error?.message || fallbackError(payload?.error?.code, payload?.error?.details, response.status);
-    throw new Error(message);
+    const error = new Error(message);
+    error.code = payload?.error?.code;
+    error.status = response.status;
+    error.retryAfter = Number(response.headers.get('Retry-After') || payload?.error?.details?.retry_after_seconds || 0);
+    if (response.status === 429) {
+      window.dispatchEvent(new CustomEvent('perwer:rate-limited', { detail: { retryAfter: error.retryAfter || 60 } }));
+    }
+    if (response.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/me')) {
+      window.dispatchEvent(new CustomEvent('perwer:unauthenticated', { detail: { message } }));
+    }
+    throw error;
   }
   return payload;
 }
@@ -29,11 +41,25 @@ export function explainRows(rows, siteId) { return request('/score/explain', { m
 
 export function getMeta() { return request('/meta'); }
 export function getManualForm() { return request('/manual-form'); }
-export function getHealth() { return fetch(HEALTH_URL).then(async (response) => {
+export function getHealth() { return fetch(HEALTH_URL, { credentials: 'same-origin' }).then(async (response) => {
   const value = await response.json();
   if (!response.ok) throw new Error(value?.error?.message || fallbackError(value?.error?.code, value?.error?.details, response.status));
   return value;
 }); }
+export function signupRequest(email) { return request('/auth/signup-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); }
+export function loginUser(email, password) { return request('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }); }
+export function logoutUser() { return request('/auth/logout', { method: 'POST' }); }
+export function getCurrentUser() { return request('/auth/me'); }
+export function setPassword(token, password) { return request('/auth/set-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password }) }); }
+export function forgotPassword(email) { return request('/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); }
+export function resetPassword(token, password) { return request('/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password }) }); }
+export function changePassword(currentPassword, newPassword) { return request('/auth/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) }); }
+export function listSignupRequests(status, page = 1, pageSize = 20) { return request(`/admin/signup-requests?status=${encodeURIComponent(status)}&page=${page}&page_size=${pageSize}`); }
+export function approveSignupRequest(id) { return request(`/admin/signup-requests/${encodeURIComponent(id)}/approve`, { method: 'POST' }); }
+export function rejectSignupRequest(id, reason) { return request(`/admin/signup-requests/${encodeURIComponent(id)}/reject`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) }); }
+export function listAdminUsers(page = 1, pageSize = 20) { return request(`/admin/users?page=${page}&page_size=${pageSize}`); }
+export function createAdminAccount(email) { return request('/admin/admins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); }
+export function adminUserAction(id, action) { return request(`/admin/users/${encodeURIComponent(id)}/${action}`, { method: 'POST' }); }
 export function getModelCard() { return request('/model/card'); }
 export function listRuns(page = 1, pageSize = 10) {
   return request(`/runs?page=${page}&page_size=${pageSize}`);
@@ -54,7 +80,14 @@ function fallbackError(code, details, status) {
     NO_SCORABLE_SITES: 'Not enough history. Each site needs at least 7 days, 14 or more is best.',
     RUN_NOT_FOUND: 'Not found. Return to the watchlist to choose another run.',
     SITE_NOT_FOUND: 'Not found. Return to the watchlist to choose another site.',
-    UNAUTHORIZED: 'Access key missing or wrong',
+    RATE_LIMITED: 'Too many attempts. Try again later.',
+    RATE_LIMIT_UNAVAILABLE: 'Authentication is temporarily unavailable. Try again shortly.',
+    NOT_AUTHENTICATED: 'Sign in to continue.',
+    SESSION_EXPIRED: 'Your session ended. Please sign in again.',
+    INVALID_CREDENTIALS: 'Invalid email or password.',
+    CSRF_FAILED: 'The request could not be verified. Refresh the page and try again.',
+    TOKEN_INVALID: 'This link is invalid or has expired.',
+    WEAK_PASSWORD: 'Choose a stronger password.',
     INTERNAL_ERROR: 'Something went wrong. Try again.',
   };
   if (code === 'MISSING_COLUMNS') {

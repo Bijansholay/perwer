@@ -5,7 +5,7 @@ The repository is a monorepo with a React/Vite browser client and a FastAPI serv
 ```text
 frontend (React/Vite)
   Predictor (one-site upload or manual entry) + Watchlist (multi-site upload) + Model card
-        │ HTTP /api/v1 via nginx in Compose
+        │ HTTP /api/v1 (Vite locally, Vercel rewrites in production)
         ▼
 backend/app (FastAPI)
   request checks → artifact engine → serializers / explanations
@@ -17,7 +17,9 @@ backend/app (FastAPI)
                                               backend/models/mast_warning_model.joblib
 ```
 
-In the Compose deployment, nginx serves the frontend and injects the optional API key while proxying API requests. The browser bundle contains no API key. Real user login or SSO follows the organisation's platform and is outside this application.
+Vercel serves the production frontend and rewrites same-origin API requests to the Render-hosted FastAPI service. Locally, Vite proxies requests to Uvicorn. Authentication uses an HttpOnly, SameSite=Strict cookie; the browser never reads the signed session token. Mutating requests include the CSRF header. Redis backs rate limits and Resend delivers account email links.
+
+Approved sign-ups receive the `user` role. `SUPER_ADMIN_EMAIL` identifies the sole primary super admin, seeded by `python -m app.create_admin`. The super admin can create regular admins through the protected admin API/UI; regular admins cannot create or manage admin accounts. Admin MFA is deferred. Rejected email addresses stay attached to their rejected account and cannot submit another request. Change this policy before launch if rejected applicants should be allowed to reapply.
 
 Expired run records are pruned at API startup and can also be pruned with the backend cleanup command on a daily schedule.
 
@@ -29,6 +31,9 @@ Keep `backend/core.py` at the backend root. The joblib artifact contains Python 
 - `backend/app/validation.py`: safe CSV/XLSX/JSON parsing and artifact-configured checks.
 - `backend/app/engine.py`, `backend/app/explanations.py`: adapters around `core.score` and `core.explain`.
 - `backend/app/models_db.py`, `backend/alembic/`: database mapping and schema history.
+- `backend/app/auth/`: approval lifecycle, sessions, CSRF, rate limits, email, and audit helpers.
+- `backend/app/auth/admin_router.py`: admin approval and user-management API.
+- `backend/app/create_admin.py`: trusted CLI bootstrap for the first administrator.
 - `backend/tests/`: API, validation, and serialization tests.
 - `frontend/src/api/`: HTTP client.
 - `frontend/src/pages/Predictor.jsx`: one-site upload or manual entry and score workflow.

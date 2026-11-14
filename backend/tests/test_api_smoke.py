@@ -7,7 +7,6 @@ from urllib.parse import quote
 
 import pytest
 
-from app.config import settings
 from app.engine import load_artifact
 
 DATA_FILE = Path(__file__).parent / "data" / "demo_data.csv"
@@ -135,10 +134,11 @@ def test_manual_defaults_can_be_scored_for_site_explanation(client):
     assert isinstance(response.json()["warnings"], list)
 
 
-def test_configured_api_key_is_required(client, monkeypatch):
-    monkeypatch.setattr(settings, "api_key", "test-secret")
-    assert client.get("/api/v1/meta").status_code == 401
-    assert client.get("/api/v1/meta", headers={"X-API-Key": "test-secret"}).status_code == 200
+def test_signed_in_session_is_required_for_protected_api(client):
+    client.cookies.clear()
+    response = client.get("/api/v1/meta")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "NOT_AUTHENTICATED"
     assert client.get("/health").status_code == 200
 
 

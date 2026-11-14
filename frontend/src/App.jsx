@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getHealth, getMeta, getModelCard, getRun, getSite, listRuns, scoreFile } from './api/client.js';
+import { getCurrentUser, getHealth, getMeta, getModelCard, getRun, getSite, listRuns, logoutUser, scoreFile } from './api/client.js';
 import ModelCard from './pages/ModelCard.jsx';
 import Predictor from './pages/Predictor.jsx';
 import SiteAnalytics from './pages/SiteAnalytics.jsx';
@@ -24,20 +24,65 @@ export default function App() {
   const [page, setPage] = useState('predict'); // Default landing page inside app
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [rateLimitRemaining, setRateLimitRemaining] = useState(0);
   const [apiStatus, setApiStatus] = useState('checking');
 
-  // Authentication State
-  const [user, setUser] = useState(null); 
-  const [authScreen, setAuthScreen] = useState('login'); // 'login' | 'signup' | 'set-password' | 'forgot' | 'reset'
+  const [user, setUser] = useState(null);
+  const [expiresAt, setExpiresAt] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authScreen, setAuthScreen] = useState(() => {
+    const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
+    if (path.endsWith('/set-password')) return 'set-password';
+    if (path.endsWith('/reset-password')) return 'reset';
+    if (path.endsWith('/forgot')) return 'forgot';
+    if (path.endsWith('/signup')) return 'signup';
+    return 'login';
+  });
 
   useEffect(() => {
-    // Check if URL has a token fragment for setting or resetting password (e.g., #token=XXXX)
-    if (window.location.hash.includes('token=')) {
-      // You can differentiate if needed, or route token fragments to set-password / reset-password
-      setAuthScreen('set-password');
-    }
+    let active = true;
+    const onUnauthenticated = (event) => {
+      setUser(null);
+      setExpiresAt(null);
+      setAuthScreen('login');
+      setError(event.detail?.message || 'Your session ended. Please sign in again.');
+    };
+    window.addEventListener('perwer:unauthenticated', onUnauthenticated);
+    getCurrentUser().then((session) => {
+      if (!active) return;
+      setUser(session.user);
+      setExpiresAt(session.expires_at);
+      setAuthReady(true);
+    }).catch((error) => {
+      if (!active) return;
+      if (error.status !== 401) setError(error.message);
+      setUser(null);
+      setAuthReady(true);
+    });
+    return () => {
+      active = false;
+      window.removeEventListener('perwer:unauthenticated', onUnauthenticated);
+    };
+  }, []);
 
+  useEffect(() => {
+    if (rateLimitRemaining <= 0) return undefined;
+    const timer = window.setTimeout(() => setRateLimitRemaining((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [rateLimitRemaining]);
+
+  useEffect(() => {
+    const onRateLimited = (event) => setRateLimitRemaining(Math.max(1, event.detail?.retryAfter || 60));
+    window.addEventListener('perwer:rate-limited', onRateLimited);
+    return () => window.removeEventListener('perwer:rate-limited', onRateLimited);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
     Promise.allSettled([getHealth(), getMeta(), getModelCard(), listRuns()]).then(([healthResult, metaResult, cardResult, runsResult]) => {
+      if (!active) return;
       setApiStatus(healthResult.status === 'fulfilled' && healthResult.value.artifact_loaded ? 'connected' : 'unavailable');
       if (metaResult.status === 'fulfilled') setMeta(metaResult.value);
       if (cardResult.status === 'fulfilled') setCard(cardResult.value);
@@ -45,7 +90,8 @@ export default function App() {
       const failed = [metaResult, cardResult, runsResult].find((result) => result.status === 'rejected');
       if (failed) setError(failed.reason.message);
     });
-  }, []);
+    return () => { active = false; };
+  }, [user]);
 
   async function refreshRuns() {
     try { setRuns((await listRuns()).runs || []); } catch (err) { setError(err.message); }
@@ -81,13 +127,21 @@ export default function App() {
     }
   }
 
+  async function handleLogout() {
+    try { await logoutUser(); } catch { /* clear local state even if the server session already expired */ }
+    setUser(null);
+    setExpiresAt(null);
+    setAuthScreen('login');
+    setPage('predict');
+  }
+
   // Determine what view to render based on `page` state inside the dashboard
   const renderContent = () => {
     switch (page) {
       case 'model':
         return <ModelCard card={card} meta={meta} />;
       case 'admin':
-        return <AdminDashboard />;
+        return ['admin', 'super_admin'].includes(user?.role) ? <AdminDashboard userRole={user.role} onError={setError} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} rateLimited={rateLimitRemaining > 0} />;
       case 'watchlist':
         return (
           <Watchlist
@@ -95,6 +149,7 @@ export default function App() {
             runs={runs}
             busy={busy}
             meta={meta}
+            rateLimited={rateLimitRemaining > 0}
             onUpload={handleUpload}
             onSelect={selectSite}
             onOpenRun={async (runId) => {
@@ -117,29 +172,37 @@ export default function App() {
             onError={setError}
             onClearError={() => setError('')}
             onRunCreated={refreshRuns}
+            rateLimited={rateLimitRemaining > 0}
           />
         );
     }
   };
 
+  if (!authReady) return <div className="min-h-screen grid place-items-center text-gray-500">Checking your session…</div>;
+
   // If user is not signed in, render the appropriate Auth screen
   if (!user) {
+    const authError = error && <div className="mx-auto mt-4 max-w-md rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>;
     switch (authScreen) {
       case 'signup':
-        return <Signup onSwitchPage={(screen) => setAuthScreen(screen)} />;
+        return <>{authError}<Signup onSwitchPage={(screen) => { setAuthNotice(''); setAuthScreen(screen); }} /></>;
       case 'set-password':
-        return <SetPassword onSwitchPage={(screen) => setAuthScreen(screen)} />;
+        return <>{authError}<SetPassword onSwitchPage={(screen, notice) => { setAuthNotice(notice || ''); setAuthScreen(screen); }} /></>;
       case 'forgot':
-        return <ForgotPassword onSwitchPage={(screen) => setAuthScreen(screen)} />;
+        return <>{authError}<ForgotPassword onSwitchPage={(screen) => { setAuthNotice(''); setAuthScreen(screen); }} /></>;
       case 'reset':
-        return <ResetPassword onSwitchPage={(screen) => setAuthScreen(screen)} />;
+        return <>{authError}<ResetPassword onSwitchPage={(screen, notice) => { setAuthNotice(notice || ''); setAuthScreen(screen); }} /></>;
       case 'login':
       default:
         return (
-          <Login 
-            onSwitchPage={(screen) => setAuthScreen(screen)} 
-            onLoginSuccess={() => setUser({ email: 'Javed@3reeinnovations.com', role: 'user' })} 
+          <>
+          {authError}
+          <Login
+            notice={authNotice}
+            onSwitchPage={(screen) => { setAuthNotice(''); setAuthScreen(screen); }}
+            onLoginSuccess={(nextUser, nextExpiresAt) => { setUser(nextUser); setExpiresAt(nextExpiresAt); setError(''); setPage('watchlist'); }}
           />
+          </>
         );
     }
   }
@@ -151,8 +214,10 @@ export default function App() {
         page={page} 
         setPage={setPage} 
         apiStatus={apiStatus} 
-        userName={user?.email ? user.email.split('@')[0] : 'Unknown'} 
+        userName={user?.email || 'Unknown'}
         userRole={user?.role}
+        expiresAt={expiresAt}
+        onLogout={handleLogout}
       />
 
       {error && 
@@ -163,6 +228,8 @@ export default function App() {
           </div>
         </div>
       }
+
+      {rateLimitRemaining > 0 && <div className="max-w-7xl mx-auto w-full px-4 mt-4"><p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status">Too many requests. Actions are paused for {rateLimitRemaining}s.</p></div>}
 
       <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {renderContent()}

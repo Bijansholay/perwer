@@ -8,28 +8,44 @@ A two-part application for daily telecom-site power-outage risk monitoring:
 
 The current model artifact is marked `demo: true` and was trained on invented data. The API and frontend display this status. Do not use its predictions for operational decisions until the real training artifact is installed.
 
-## Start the API and database with Docker
+## Run locally
 
-From the repository root:
+The frontend runs with Vite, the API runs with Uvicorn, and Redis runs as a local service. On macOS, install and start Redis with `brew install redis` and `brew services start redis`.
+
+In one terminal, prepare the backend:
 
 ```bash
-cp /path/to/trusted/mast_warning_model.joblib backend/models/mast_warning_model.joblib
-cp backend/.env.example .env
-docker compose up --build
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp -n .env.example .env
 ```
 
-Place the trusted model artifact at `backend/models/mast_warning_model.joblib` before starting; it is not included in the repository or Docker image.
+Edit `backend/.env`: set `DATABASE_URL` to the Supabase Session pooler URL, `JWT_SECRET` to a new value from `openssl rand -base64 48`, and `SUPER_ADMIN_EMAIL` to your email. For local HTTP, use `APP_ENV=development`, `COOKIE_SECURE=false`, and `EMAIL_PROVIDER=console`; configure Resend to test one-time email links. Keep `REDIS_URL=redis://localhost:6379/0`.
 
-Open the web app at <http://localhost:8080>. The API is available at <http://localhost:8000>; API docs are at <http://localhost:8000/docs>. PostgreSQL data persists in a Docker volume. If a nonempty `API_KEY` is set in `.env`, nginx injects it when proxying browser API requests; the key is not included in the browser bundle.
+Then start the API:
 
-Real user authentication (login or SSO) must follow the organisation's platform pattern and is not implemented here. `API_KEY` is a service-to-service guard, not user authentication.
+```bash
+alembic upgrade head
+python -m app.create_admin
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
 
-For local frontend development, run the Vite client separately using [frontend/README.md](frontend/README.md). Keep `API_KEY` empty for direct Vite-to-API development.
+In another terminal, start the frontend:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173>. Vite forwards `/api` and `/health` to the API. Check <http://localhost:5173/health>; API docs are at <http://localhost:8000/docs>. Authentication works without the model artifact; scoring requires `backend/models/mast_warning_model.joblib`. The console email provider redacts one-time links, so use Resend to test email-based account setup.
 
 GitHub Actions runs the backend test suite and frontend production build on every push and pull request.
 
 ## Run services separately
 
-For backend setup, SQLite development, migrations, API routes, and tests, follow [backend/README.md](backend/README.md).
+For backend setup, Supabase/SQLite configuration, migrations, API routes, tests, and Render deployment, follow [backend/README.md](backend/README.md).
 
 For frontend development, run the backend first, then follow [frontend/README.md](frontend/README.md). Vite proxies API requests to the local backend.
