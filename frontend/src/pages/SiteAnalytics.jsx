@@ -5,11 +5,11 @@ import SharesChart from '../components/SharesChart.jsx';
 import TrendCharts from '../components/TrendCharts.jsx';
 import UnusualReadings from '../components/UnusualReadings.jsx';
 
-export default function WatchlistTable({ detail, busy, onBack, meta }) {
+export default function SiteAnalytics({ detail, busy, onBack, meta, backLabel = 'Back to watchlist' }) {
   if (busy && !detail) return <p className="loading">Loading site explanation…</p>;
   if (!detail) return <section className="panel"><p>No site selected.</p><button className="button-secondary" onClick={onBack}>Back to watchlist</button></section>;
   return <div className="page-stack">
-    <button className="back-button" onClick={onBack}>← Back to watchlist</button>
+    <button className="back-button" onClick={onBack}>← {backLabel}</button>
     <div className="site-risk-heading site-risk-prominent"><RiskBadge level={detail.risk_level} meta={meta} /><span>{detail.site} · {detail.topo} · {detail.as_of}</span></div>
     <div className="detail-score"><span>Risk prioritisation score</span><strong>{Number(detail.risk_score_pct).toFixed(1)}%</strong><p>{detail.percentile}% percentile in model history</p><p className="score-caption">This score is a prioritisation signal, not a guaranteed outage prediction.</p></div>
     {(detail.notes?.length > 0 || detail.missing_inputs?.length > 0) && <section className="note-box"><strong>Notes for this score</strong>{detail.notes?.length > 0 && <ul>{detail.notes.map((note) => <li key={note}>{note}</li>)}</ul>}{detail.missing_inputs?.length > 0 && <p>Missing inputs: {detail.missing_inputs.join(', ')}</p>}</section>}

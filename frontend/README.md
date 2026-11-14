@@ -1,6 +1,13 @@
 # Mast Power Watchlist frontend
 
-A small React/Vite client for the FastAPI service (Node.js 22.12 or newer). The browser only calls `/api/v1`; it does not load the model, parse training artifacts, or reproduce scoring logic. The top-level sections are Watchlist, Predict one site, and Model card.
+A small React/Vite client for the FastAPI service (Node.js 22.12 or newer). The browser only calls `/api/v1`; it does not load the model, parse training artifacts, or reproduce scoring logic. The top-level sections are Predictor, Watchlist, and Model card. Each screen has a separate page component and responsibility:
+
+- **Predictor** (`src/pages/Predictor.jsx`) is for one-site assessment. It accepts a file upload or manually entered daily readings, then shows the selected site's score and analytics.
+- **Watchlist** (`src/pages/Watchlist.jsx`) is for multiple sites. It owns CSV/XLSX uploads, ranked scores, filters, and saved runs.
+- **Site analytics** (`src/pages/SiteAnalytics.jsx`) renders an individual site's analytics when opened from either screen. It is a shared display component; the Predictor and Watchlist keep their input and workflow state separate.
+- **Model card** (`src/pages/ModelCard.jsx`) shows model metadata and validation information.
+
+Predictor's manual-entry flow uses the stateless explanation endpoint. Its file-upload flow saves a scoring run and lets the user open a site's analytics. Watchlist owns multi-site upload, ranked results, and browsing saved runs.
 
 ## Development
 
@@ -20,8 +27,10 @@ Real user authentication (login or SSO) must follow the organisation's platform 
 ## Source layout
 
 - `src/api/client.js`: HTTP calls and API error handling.
-- `src/pages/`: watchlist, site detail, and model card screens.
-- `src/pages/PredictSite.jsx`: single-site upload and artifact-default manual entry.
+- `src/pages/Predictor.jsx`: one-site file upload or manual entry and score workflow.
+- `src/pages/Watchlist.jsx`: multi-site upload, ranked results, filters, and saved-run workflow.
+- `src/pages/SiteAnalytics.jsx`: shared site score and analytics display.
+- `src/pages/ModelCard.jsx`: model information screen.
 - `src/components/`: upload, risk badge, drivers, shares, unusual readings, trend table, and checklist.
 - `src/App.jsx`: page state and data loading.
 - `src/styles.css`: shared responsive styling.

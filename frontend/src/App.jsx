@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getHealth, getMeta, getModelCard, getRun, getSite, listRuns, scoreFile } from './api/client.js';
 import ModelCard from './pages/ModelCard.jsx';
-import Predictor from './pages/Predictor.jsx'; 
-import PredictSite from './pages/PredictSite.jsx';
-import WatchlistTable from './pages/WatchlistTable.jsx'; 
+import Predictor from './pages/Predictor.jsx';
+import SiteAnalytics from './pages/SiteAnalytics.jsx';
+import Watchlist from './pages/Watchlist.jsx';
 import Navbar from './components/Navbar.jsx';
 
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
@@ -90,7 +90,7 @@ export default function App() {
         return <AdminDashboard />;
       case 'watchlist':
         return (
-          <Predictor
+          <Watchlist
             run={run}
             runs={runs}
             busy={busy}
@@ -107,11 +107,12 @@ export default function App() {
           />
         );
       case 'site':
-        return <WatchlistTable detail={siteDetail} busy={busy} meta={meta} onBack={() => setPage('watchlist')} />;
+        // Detailed single site view
+        return <SiteAnalytics detail={siteDetail} busy={busy} meta={meta} onBack={() => setPage('watchlist')} />;
       case 'predict':
       default:
         return (
-          <PredictSite
+          <Predictor
             meta={meta}
             onError={setError}
             onClearError={() => setError('')}
