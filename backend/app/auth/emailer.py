@@ -15,6 +15,52 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+def _resend_error_code(exc: HTTPError) -> str:
+    """Return an allowlisted error category without logging provider response text."""
+    try:
+        raw_body = exc.read()
+    except OSError:
+        return "unavailable"
+    if not raw_body:
+        return "empty_response"
+    try:
+        payload = json.loads(raw_body)
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return "unstructured_response"
+    if not isinstance(payload, dict):
+        return "unstructured_response"
+    nested = payload.get("error")
+    candidates = [payload.get("name"), payload.get("code")]
+    messages = [payload.get("message")]
+    if isinstance(nested, dict):
+        candidates.extend([nested.get("name"), nested.get("code"), nested.get("type")])
+        messages.append(nested.get("message"))
+    for candidate in candidates:
+        if isinstance(candidate, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", candidate):
+            # Keep only short machine identifiers; these are safe for logs.
+            return candidate
+
+    message = " ".join(value for value in messages if isinstance(value, str)).casefold()
+    if any(term in message for term in ("testing emails", "only send", "test mode")):
+        return "testing_recipient_restriction"
+    if "domain" in message and any(term in message for term in ("verify", "verified", "verification")):
+        return "sender_domain_not_verified"
+    if "api key" in message and any(term in message for term in ("invalid", "permission", "access", "restricted")):
+        return "api_key_rejected"
+    if exc.code == 403:
+        return "forbidden_unclassified"
+    return "provider_rejected"
+
+
+def _safe_response_header(exc: HTTPError, name: str) -> str:
+    """Return a short, log-safe response header value or a neutral fallback."""
+    value = exc.headers.get(name, "") if exc.headers else ""
+    if not isinstance(value, str):
+        return "unknown"
+    value = value.strip().lower()
+    return value[:80] if re.fullmatch(r"[a-z0-9._+/-]+", value) else "unknown"
+
+
 def send_email(to: str, subject: str, text: str, html: str | None = None) -> None:
     # Cap mail to each recipient even when multiple endpoints can trigger messages.
     from redis.exceptions import RedisError
@@ -60,19 +106,31 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> Non
             logger.info("email delivered provider=resend subject=%s", subject)
             return
         except HTTPError as exc:
-            # Resend's response body can contain recipient details. Log only its HTTP status.
+            # Provider and intermediary bodies can contain sensitive details; log safe metadata only.
+            provider_code = _resend_error_code(exc)
+            content_type = _safe_response_header(exc, "content-type")
+            response_server = _safe_response_header(exc, "server")
+            cf_ray = _safe_response_header(exc, "cf-ray")
             if 400 <= exc.code < 500 and exc.code != 429:
                 logger.error(
-                    "email delivery rejected provider=resend subject=%s http_status=%d",
+                    "email delivery rejected provider=resend subject=%s http_status=%d provider_code=%s content_type=%s response_server=%s cf_ray=%s",
                     subject,
                     exc.code,
+                    provider_code,
+                    content_type,
+                    response_server,
+                    cf_ray,
                 )
                 return
             if attempt == 2:
                 logger.error(
-                    "email delivery failed provider=resend subject=%s http_status=%d",
+                    "email delivery failed provider=resend subject=%s http_status=%d provider_code=%s content_type=%s response_server=%s cf_ray=%s",
                     subject,
                     exc.code,
+                    provider_code,
+                    content_type,
+                    response_server,
+                    cf_ray,
                 )
                 return
             time.sleep(0.5 * (2 ** attempt))
