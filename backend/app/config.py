@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     frontend_base_url: str = "http://localhost:5173"
     allowed_origins: str = "http://localhost:5173,http://localhost:3000"
     super_admin_email: str = ""
+    super_admin_password: str = ""
     redis_url: str = "redis://localhost:6379/0"
     trusted_proxy_ips: str = "127.0.0.1,::1"
     email_provider: str = "console"

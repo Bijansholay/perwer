@@ -27,7 +27,9 @@ def main() -> None:
         parser.error("Set SUPER_ADMIN_EMAIL to a valid email address before running this command")
     if args.email and unicodedata.normalize("NFKC", args.email).strip().casefold() != email:
         parser.error("--email must match SUPER_ADMIN_EMAIL")
-    password = getpass.getpass("Super admin password (min 12 characters): ")
+    password = settings.super_admin_password
+    if not password:
+        password = getpass.getpass("Super admin password (min 12 characters): ")
     problem = password_problem(password)
     if problem:
         parser.error(problem)
