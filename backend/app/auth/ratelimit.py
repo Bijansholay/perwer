@@ -39,6 +39,25 @@ return {1, 0}
 """
 
 
+def _redis_error_reason(exc: RedisError) -> str:
+    """Classify Redis errors for logs without exposing messages or rate-limit keys."""
+    error_type = type(exc).__name__.casefold()
+    message = str(exc).casefold()
+    if "auth" in error_type or any(value in message for value in ("noauth", "wrongpass", "invalid username-password")):
+        return "credentials_rejected"
+    if any(value in message for value in ("noperm", "no permission", "permission denied", "read-only", "read only", "readonly")):
+        return "write_permission_denied"
+    if "unknown command" in message:
+        return "unsupported_command"
+    if any(value in message for value in ("quota", "max requests", "request limit", "rate limit exceeded")):
+        return "provider_quota_exceeded"
+    if any(value in message for value in ("eval", "lua", "script")):
+        return "script_command_rejected"
+    if error_type == "responseerror":
+        return "server_rejected_command"
+    return "connection_or_protocol_error"
+
+
 @lru_cache
 def redis_client() -> Redis:
     return Redis.from_url(settings.redis_url, decode_responses=True, socket_connect_timeout=1, socket_timeout=1)
@@ -52,7 +71,12 @@ def sliding_window(key: str, limit: int, seconds: int, *, fail_closed: bool = Tr
         )
         return bool(int(allowed)), max(1, (int(retry_ms) + 999) // 1000)
     except RedisError as exc:
-        logger.error("Redis rate limiter unavailable fail_closed=%s error=%s", fail_closed, type(exc).__name__)
+        logger.error(
+            "Redis rate limiter unavailable fail_closed=%s error=%s reason=%s",
+            fail_closed,
+            type(exc).__name__,
+            _redis_error_reason(exc),
+        )
         if fail_closed:
             raise APIError(503, "RATE_LIMIT_UNAVAILABLE", "Authentication is temporarily unavailable.") from exc
         return True, 0
