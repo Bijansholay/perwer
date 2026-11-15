@@ -8,6 +8,10 @@
     {
       "source": "/health",
       "destination": "https://perwer-kabu.onrender.com/health"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/"
     }
   ]
 }
