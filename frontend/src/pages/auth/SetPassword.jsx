@@ -6,7 +6,7 @@ import useAuthFeedback from '../../hooks/useAuthFeedback.js';
 
 export default function SetPassword({ onSwitchPage }) {
   const [token, setToken] = useState('');
-  const [password, setPassword] = useState('');
+  const [password, setPasswordValue] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -82,7 +82,7 @@ export default function SetPassword({ onSwitchPage }) {
               required
               autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+      onChange={(e) => setPasswordValue(e.target.value)}
               placeholder="At least 12 characters" 
               className="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#5E7C0A]/20 focus:border-[#5E7C0A] transition-all"
             />

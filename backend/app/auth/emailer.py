@@ -58,6 +58,8 @@ def _safe_response_header(exc: HTTPError, name: str) -> str:
     if not isinstance(value, str):
         return "unknown"
     value = value.strip().lower()
+    if name.lower() == "content-type":
+        value = value.split(";", 1)[0].strip()
     return value[:80] if re.fullmatch(r"[a-z0-9._+/-]+", value) else "unknown"
 
 
@@ -95,7 +97,13 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> Non
     request = Request(
         "https://api.resend.com/emails",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {settings.resend_api_key}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {settings.resend_api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            # Identify our service instead of urllib's generic Python-urllib user agent.
+            "User-Agent": "Perwer-API/1.0",
+        },
         method="POST",
     )
     for attempt in range(3):
@@ -111,25 +119,30 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> Non
             content_type = _safe_response_header(exc, "content-type")
             response_server = _safe_response_header(exc, "server")
             cf_ray = _safe_response_header(exc, "cf-ray")
+            cf_mitigated = _safe_response_header(exc, "cf-mitigated")
+            if exc.code == 403 and response_server == "cloudflare" and provider_code == "unstructured_response":
+                provider_code = "cloudflare_edge_block"
             if 400 <= exc.code < 500 and exc.code != 429:
                 logger.error(
-                    "email delivery rejected provider=resend subject=%s http_status=%d provider_code=%s content_type=%s response_server=%s cf_ray=%s",
+                    "email delivery rejected provider=resend subject=%s http_status=%d provider_code=%s content_type=%s response_server=%s cf_mitigated=%s cf_ray=%s",
                     subject,
                     exc.code,
                     provider_code,
                     content_type,
                     response_server,
+                    cf_mitigated,
                     cf_ray,
                 )
                 return
             if attempt == 2:
                 logger.error(
-                    "email delivery failed provider=resend subject=%s http_status=%d provider_code=%s content_type=%s response_server=%s cf_ray=%s",
+                    "email delivery failed provider=resend subject=%s http_status=%d provider_code=%s content_type=%s response_server=%s cf_mitigated=%s cf_ray=%s",
                     subject,
                     exc.code,
                     provider_code,
                     content_type,
                     response_server,
+                    cf_mitigated,
                     cf_ray,
                 )
                 return
