@@ -42,6 +42,9 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    const sessionCheckTimeout = window.setTimeout(() => {
+      if (active) setAuthReady(true);
+    }, 1500);
     const onUnauthenticated = (event) => {
       setUser(null);
       setExpiresAt(null);
@@ -51,17 +54,20 @@ export default function App() {
     window.addEventListener('perwer:unauthenticated', onUnauthenticated);
     getCurrentUser().then((session) => {
       if (!active) return;
+      window.clearTimeout(sessionCheckTimeout);
       setUser(session.user);
       setExpiresAt(session.expires_at);
       setAuthReady(true);
     }).catch((error) => {
       if (!active) return;
+      window.clearTimeout(sessionCheckTimeout);
       if (error.status !== 401) setError(error.message);
       setUser(null);
       setAuthReady(true);
     });
     return () => {
       active = false;
+      window.clearTimeout(sessionCheckTimeout);
       window.removeEventListener('perwer:unauthenticated', onUnauthenticated);
     };
   }, []);
