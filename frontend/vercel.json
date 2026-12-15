@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://perwer-kabu.onrender.com/api/:path*"
+      "destination": "https://api.perwerai.africa/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://perwer-kabu.onrender.com/health"
+      "destination": "https://api.perwerai.africa/health"
     },
     {
       "source": "/(.*)",
