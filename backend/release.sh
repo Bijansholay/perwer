@@ -26,7 +26,7 @@ python -m pip install -r requirements-dev.txt -r requirements-catboost.txt
 python -m pytest -q
 tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 image="$registry/$repo:$tag"
-docker build --build-arg STAGE="$stage" --label "org.opencontainers.image.revision=$GITHUB_SHA" -f Dockerfile.aws -t "$image" .
+docker build --provenance=false --build-arg STAGE="$stage" --label "org.opencontainers.image.revision=$GITHUB_SHA" -f Dockerfile.aws -t "$image" .
 docker run --rm --network none "$image" python -c "from app.engine import load_artifact,health_info; load_artifact(); assert health_info()['artifact_loaded'] and not health_info()['version_warnings']"
 aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
 docker push "$image"
@@ -34,7 +34,7 @@ digest=$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag=
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
 pipeline="perwer-$stage-release"
 id=$(aws codepipeline start-pipeline-execution --name "$pipeline" --source-revisions "actionName=Image,revisionType=IMAGE_DIGEST,revisionValue=$digest" --query pipelineExecutionId --output text)
-echo "### $stage candidate $tag — $digest" >> "$GITHUB_STEP_SUMMARY"
+echo "### $stage candidate $tag - $digest" >> "$GITHUB_STEP_SUMMARY"
 echo "[AWS release $id](https://us-east-1.console.aws.amazon.com/codesuite/codepipeline/pipelines/$pipeline/executions/$id/timeline?region=us-east-1)" >> "$GITHUB_STEP_SUMMARY"
 echo "Submitted $id"
 if [[ "$stage" == prod ]]; then
