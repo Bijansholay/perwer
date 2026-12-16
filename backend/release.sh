@@ -13,7 +13,10 @@ export AWS_ROLE_SESSION_NAME="release-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 export AWS_WEB_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/oidc-token"
 trap 'rm -f "$AWS_WEB_IDENTITY_TOKEN_FILE"; docker logout "$registry" >/dev/null 2>&1 || true' EXIT
 umask 077
-curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -er .value > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+refresh_identity() {
+  curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -er .value > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+}
+refresh_identity
 [[ "$(aws sts get-caller-identity --query Account --output text)" == "$account" ]]
 sha=$(jq -er .sha256 models/release.json)
 version=$(jq -er .version models/release.json)
@@ -28,6 +31,7 @@ tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 image="$registry/$repo:$tag"
 docker build --provenance=false --build-arg STAGE="$stage" --label "org.opencontainers.image.revision=$GITHUB_SHA" -f Dockerfile.aws -t "$image" .
 docker run --rm --network none "$image" python -c "from app.engine import load_artifact,health_info; load_artifact(); assert health_info()['artifact_loaded'] and not health_info()['version_warnings']"
+refresh_identity
 aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
 docker push "$image"
 digest=$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)
@@ -42,6 +46,7 @@ if [[ "$stage" == prod ]]; then
   exit 0
 fi
 for i in {1..70}; do
+  if (( i % 10 == 0 )); then refresh_identity; fi
   status=$(aws codepipeline get-pipeline-execution --pipeline-name "$pipeline" --pipeline-execution-id "$id" --query pipelineExecution.status --output text)
   case "$status" in Succeeded) exit 0;; InProgress) sleep 12;; *) echo "$status"; exit 1;; esac
 done
