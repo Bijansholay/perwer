@@ -39,7 +39,7 @@ jobs:
       - run: npm ci && npm run build
         working-directory: frontend
   release:
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [backend, frontend]
     permissions:
       contents: read
@@ -66,7 +66,7 @@ jobs:
         if: steps.changes.outputs.skip != 'yes'
         with:
           python-version: '3.12'
-      - name: Retrieve verified model, run full suite and submit digest to AWS
+      - name: Retrieve verified model, run full suite and verify AWS rollout
         if: steps.changes.outputs.skip != 'yes'
         working-directory: backend
         run: bash release.sh

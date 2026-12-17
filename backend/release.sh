@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 case "$GITHUB_REF" in
-  refs/heads/develop) stage=dev; repo=perwer-sandbox ;;
   refs/heads/main) stage=prod; repo=perwer-dev-backend ;;
   *) exit 1 ;;
 esac
@@ -29,7 +28,7 @@ python -m pip install -r requirements-dev.txt -r requirements-catboost.txt
 python -m pytest -q
 tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 image="$registry/$repo:$tag"
-docker build --provenance=false --build-arg STAGE="$stage" --label "org.opencontainers.image.revision=$GITHUB_SHA" -f Dockerfile.aws -t "$image" .
+docker build --provenance=false --label "org.opencontainers.image.revision=$GITHUB_SHA" -f Dockerfile.aws -t "$image" .
 docker run --rm --network none "$image" python -c "from app.engine import load_artifact,health_info; load_artifact(); assert health_info()['artifact_loaded'] and not health_info()['version_warnings']"
 refresh_identity
 aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
@@ -41,13 +40,9 @@ id=$(aws codepipeline start-pipeline-execution --name "$pipeline" --source-revis
 echo "### $stage candidate $tag - $digest" >> "$GITHUB_STEP_SUMMARY"
 echo "[AWS release $id](https://us-east-1.console.aws.amazon.com/codesuite/codepipeline/pipelines/$pipeline/executions/$id/timeline?region=us-east-1)" >> "$GITHUB_STEP_SUMMARY"
 echo "Submitted $id"
-if [[ "$stage" == prod ]]; then
-  echo "Requires separate approval in AWS CodePipeline." >> "$GITHUB_STEP_SUMMARY"
-  exit 0
-fi
-for i in {1..70}; do
+for i in {1..90}; do
   if (( i % 10 == 0 )); then refresh_identity; fi
   status=$(aws codepipeline get-pipeline-execution --pipeline-name "$pipeline" --pipeline-execution-id "$id" --query pipelineExecution.status --output text)
-  case "$status" in Succeeded) exit 0;; InProgress) sleep 12;; *) echo "$status"; exit 1;; esac
+  case "$status" in Succeeded) exit 0;; InProgress|Queued) sleep 12;; *) echo "$status"; exit 1;; esac
 done
 exit 1
