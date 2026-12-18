@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     email_provider: str = "console"
     resend_api_key: str | None = None
     mail_from: str = ""
+    mail_reply_to: str = ""
     setup_token_hours: int = 48
     reset_token_hours: int = 1
 

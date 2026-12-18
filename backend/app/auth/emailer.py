@@ -92,6 +92,8 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> Non
         raise RuntimeError("RESEND_API_KEY is required to send email through Resend.")
 
     payload = {"from": settings.mail_from, "to": [to], "subject": subject, "text": text}
+    if settings.mail_reply_to.strip():
+        payload["reply_to"] = settings.mail_reply_to.strip()
     if html:
         payload["html"] = html
     request = Request(
