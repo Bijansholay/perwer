@@ -489,12 +489,12 @@ def explain(res, row_index):
     missing = [c for c in key_cols if not (c in hist.columns and hist[c].notna().any())]
     notes = []
     if obs < 14:
-        notes.append(f"Only {obs} days of history supplied; the model works best with 14 or more (rolling features need history).")
+        notes.append(f"Only {obs} days of data. Add 14 or more days for a more reliable score.")
     if len(missing) > 0.3 * len(key_cols):
-        notes.append(f"{len(missing)} of {len(key_cols)} key inputs are empty ({', '.join(missing[:5])}{'...' if len(missing) > 5 else ''}); "
-                     "missing inputs make the score less reliable.")
+        notes.append(f"{len(missing)} of {len(key_cols)} key readings are empty ({', '.join(missing[:5])}{'...' if len(missing) > 5 else ''}), "
+                     "so this score is less reliable.")
     stale = (d[cfg["day_col"]].max() - d.at[row_index, cfg["day_col"]]).days
     if stale > 2:
-        notes.append(f"This site's latest data is {stale} days older than the newest data in the file.")
+        notes.append(f"This site's latest data is {stale} days older than the rest of the file.")
     return dict(drivers=drivers, shares=shares, unusual=unusual, notes=notes, history=F.loc[hist.index],
                 topo=topo, obs_days=obs, missing=missing)

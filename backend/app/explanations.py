@@ -9,10 +9,10 @@ from core import CHECKLIST
 from app.engine import explain_site
 from app.serializers import to_jsonable
 
-_ACTIONS = {
-    "High": "Prioritise this site for inspection or fuel/technician dispatch today.",
-    "Elevated": "Add to this week's checks and watch the trend.",
-    "Normal": "No action from the AI; keep monitoring.",
+ACTIONS = {
+    "High": "Visit this site today: send fuel or a technician.",
+    "Elevated": "Add this site to this week's checks and keep an eye on it.",
+    "Normal": "No action needed. Keep monitoring.",
 }
 
 _HISTORY_COLUMNS = {
@@ -97,11 +97,11 @@ def build_site_explanation(result: dict[str, Any], table_row: dict[str, Any]) ->
         "unusual": table_row["Unusual behaviour"],
         "main_area": table_row["Main area"],
         "caption": (
-            f"{level.upper()} outage risk for {site} as of {date_text}: the AI estimates a {score_text}% chance "
-            f"of an outage in the next {horizon} day(s). This is higher than {percentile_text}% of the days "
-            "in its validation history."
+            f"{site} has a {level.lower()} risk of an outage "
+            f"{'tomorrow' if horizon == 1 else f'in the next {horizon} days'} ({score_text}%). "
+            f"That's higher than {percentile_text}% of past days."
         ),
-        "action": _ACTIONS.get(level, _ACTIONS["Normal"]),
+        "action": ACTIONS.get(level, ACTIONS["Normal"]),
         "drivers": drivers,
         "shares": shares,
         "unusual_readings": unusual_readings,

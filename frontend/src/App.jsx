@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getCurrentUser, getHealth, getMeta, getModelCard, getRun, getSite, listRuns, logoutUser, scoreFile } from './api/client.js';
+import { getCurrentUser, getMeta, getModelCard, getRun, getSite, listRuns, logoutUser, scoreFile } from './api/client.js';
 import ModelCard from './pages/ModelCard.jsx';
 import Predictor from './pages/Predictor.jsx';
 import SiteAnalytics from './pages/SiteAnalytics.jsx';
@@ -26,10 +26,8 @@ export default function App() {
   const [error, setError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
   const [rateLimitRemaining, setRateLimitRemaining] = useState(0);
-  const [apiStatus, setApiStatus] = useState('checking');
 
   const [user, setUser] = useState(null);
-  const [expiresAt, setExpiresAt] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [authScreen, setAuthScreen] = useState(() => {
     const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
@@ -47,7 +45,6 @@ export default function App() {
     }, 1500);
     const onUnauthenticated = (event) => {
       setUser(null);
-      setExpiresAt(null);
       setAuthScreen('login');
       setError(event.detail?.message || 'Your session ended. Please sign in again.');
     };
@@ -56,7 +53,6 @@ export default function App() {
       if (!active) return;
       window.clearTimeout(sessionCheckTimeout);
       setUser(session.user);
-      setExpiresAt(session.expires_at);
       setAuthReady(true);
     }).catch((error) => {
       if (!active) return;
@@ -87,11 +83,12 @@ export default function App() {
   useEffect(() => {
     if (!user) return undefined;
     let active = true;
-    Promise.allSettled([getHealth(), getMeta(), getModelCard(), listRuns()]).then(([healthResult, metaResult, cardResult, runsResult]) => {
+    const isAdmin = ['admin', 'super_admin'].includes(user.role);
+    Promise.allSettled([getMeta(), isAdmin ? getModelCard() : Promise.resolve(null), listRuns()]).then(([metaResult, cardResult, runsResult]) => {
       if (!active) return;
-      setApiStatus(healthResult.status === 'fulfilled' && healthResult.value.artifact_loaded ? 'connected' : 'unavailable');
       if (metaResult.status === 'fulfilled') setMeta(metaResult.value);
       if (cardResult.status === 'fulfilled') setCard(cardResult.value);
+      else setCard(null);
       if (runsResult.status === 'fulfilled') setRuns(runsResult.value.runs || []);
       const failed = [metaResult, cardResult, runsResult].find((result) => result.status === 'rejected');
       if (failed) setError(failed.reason.message);
@@ -136,18 +133,19 @@ export default function App() {
   async function handleLogout() {
     try { await logoutUser(); } catch { /* clear local state even if the server session already expired */ }
     setUser(null);
-    setExpiresAt(null);
     setAuthScreen('login');
     setPage('predict');
   }
 
   // Determine what view to render based on `page` state inside the dashboard
+  const isAdmin = ['admin', 'super_admin'].includes(user?.role);
+
   const renderContent = () => {
     switch (page) {
       case 'model':
-        return <ModelCard card={card} meta={meta} />;
+        return isAdmin ? <ModelCard card={card} meta={meta} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} rateLimited={rateLimitRemaining > 0} />;
       case 'admin':
-        return ['admin', 'super_admin'].includes(user?.role) ? <AdminDashboard userRole={user.role} onError={setError} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} rateLimited={rateLimitRemaining > 0} />;
+        return isAdmin ? <AdminDashboard userRole={user.role} onError={setError} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} rateLimited={rateLimitRemaining > 0} />;
       case 'watchlist':
         return (
           <Watchlist
@@ -184,7 +182,7 @@ export default function App() {
     }
   };
 
-  if (!authReady) return <div className="min-h-screen grid place-items-center text-gray-500">Checking your session…</div>;
+  if (!authReady) return <div className="min-h-screen grid place-items-center text-gray-500">Loading…</div>;
 
   // If user is not signed in, render the appropriate Auth screen
   if (!user) {
@@ -206,7 +204,7 @@ export default function App() {
           <Login
             notice={authNotice}
             onSwitchPage={(screen) => { setAuthNotice(''); setAuthScreen(screen); }}
-            onLoginSuccess={(nextUser, nextExpiresAt) => { setUser(nextUser); setExpiresAt(nextExpiresAt); setError(''); setPage('watchlist'); }}
+            onLoginSuccess={(nextUser) => { setUser(nextUser); setError(''); setPage('watchlist'); }}
           />
           </>
         );
@@ -219,10 +217,7 @@ export default function App() {
       <Navbar 
         page={page} 
         setPage={setPage} 
-        apiStatus={apiStatus} 
-        userName={user?.email || 'Unknown'}
         userRole={user?.role}
-        expiresAt={expiresAt}
         onLogout={handleLogout}
       />
 
@@ -240,17 +235,6 @@ export default function App() {
       <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {renderContent()}
       </main>
-
-      <footer className="py-6 border-t border-gray-200 text-center text-xs text-gray-500">
-        {
-          (meta?.demo ?? card?.demo) && 
-          <div className="max-w-7xl mx-auto px-4 mb-2">
-            <div className="inline-block bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 rounded-full font-medium">
-              ⚠️ Model trained on invented data. Not for real decisions.
-            </div>
-          </div>
-        }
-      </footer>
     </div>
   );
 }

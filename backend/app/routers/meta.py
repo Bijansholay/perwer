@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from app.engine import load_artifact
+from app.explanations import ACTIONS
 from app.serializers import to_jsonable
 
 router = APIRouter()
@@ -15,17 +16,17 @@ _LEVELS = [
     {
         "level": "High",
         "color": "#d62728",
-        "action": "Prioritise this site for inspection or fuel/technician dispatch today.",
+        "action": ACTIONS["High"],
     },
     {
         "level": "Elevated",
         "color": "#ff9f1c",
-        "action": "Add to this week's checks and watch the trend.",
+        "action": ACTIONS["Elevated"],
     },
     {
         "level": "Normal",
         "color": "#2ca02c",
-        "action": "No action from the AI; keep monitoring.",
+        "action": ACTIONS["Normal"],
     },
 ]
 

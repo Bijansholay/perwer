@@ -63,8 +63,8 @@ def test_short_site_history_adds_minimum_and_recommended_warnings(artifact):
 
     _, warnings = validate_frame(pd.DataFrame(rows), artifact)
 
-    assert any("1 site has fewer than 7 days of history" in warning and "SHORT-A" in warning for warning in warnings)
-    assert any("2 sites have fewer than 14 days of history" in warning and "SHORT-A, VALID-B" in warning for warning in warnings)
+    assert any("1 site has less than 7 days of data" in warning and "SHORT-A" in warning for warning in warnings)
+    assert any("2 sites have less than 14 days of data" in warning and "SHORT-A, VALID-B" in warning for warning in warnings)
 
 
 def test_sites_with_recommended_history_add_no_short_history_warning(artifact):
@@ -78,4 +78,4 @@ def test_sites_with_recommended_history_add_no_short_history_warning(artifact):
 
     _, warnings = validate_frame(pd.DataFrame(rows), artifact)
 
-    assert not any("days of history" in warning for warning in warnings)
+    assert not any("days of data" in warning for warning in warnings)

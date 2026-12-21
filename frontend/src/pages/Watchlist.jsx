@@ -36,21 +36,16 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm min-w-0">
         <div className="space-y-1 min-w-0 flex-1">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs uppercase tracking-wider font-semibold bg-[#5E7C0A]/10 text-[#5E7C0A] px-2.5 py-1 rounded-full">
-              Operations Overview
-            </span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-heading font-black text-[#111111] tracking-tight truncate">
-            Site Watchlist
+            Watchlist
           </h1>
           <p className="text-sm text-gray-500 font-body">
-            Prioritise daily maintenance and field checks using each site's next-day outage risk.
+            Your sites ranked by outage risk, so you know where to go first.
           </p>
         </div>
         <span className="self-start sm:self-center inline-flex items-center space-x-1.5 bg-[#E5CF00]/20 text-[#111111] px-3.5 py-1.5 rounded-full text-xs font-bold flex-shrink-0">
           <Activity className="w-3.5 h-3.5 text-[#5E7C0A]" />
-          <span>{meta?.horizon_days ?? 1}-Day Horizon</span>
+          <span>{meta?.horizon_days ?? 1}-day outlook</span>
         </span>
       </div>
 
@@ -64,10 +59,10 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
         <>
           {/* Summary Stat Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 w-full min-w-0">
-            <Stat label="High Risk" value={summary.high} level="High" meta={meta} />
-            <Stat label="Elevated Risk" value={summary.elevated} level="Elevated" meta={meta} />
-            <Stat label="Unusual Behavior" value={summary.unusual} />
-            <Stat label="Total Monitored" value={summary.sites} />
+            <Stat label="High risk" value={summary.high} level="High" meta={meta} />
+            <Stat label="Elevated risk" value={summary.elevated} level="Elevated" meta={meta} />
+            <Stat label="Unusual activity" value={summary.unusual} />
+            <Stat label="Total sites" value={summary.sites} />
           </div>
 
           {/* Ranked Sites Panel */}
@@ -77,12 +72,12 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4 min-w-0">
               <div className="min-w-0">
                 <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold truncate">
-                  Latest Run · {summary.as_of_min === summary.as_of_max ? summary.as_of_max : `${summary.as_of_min} – ${summary.as_of_max}`}
+                  Data as of {summary.as_of_min === summary.as_of_max ? summary.as_of_max : `${summary.as_of_min} – ${summary.as_of_max}`}
                 </p>
-                <h2 className="text-xl font-heading font-bold text-[#111111]">Ranked Sites</h2>
+                <h2 className="text-xl font-heading font-bold text-[#111111]">Sites by risk</h2>
               </div>
               <span className="text-xs font-semibold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/60 flex-shrink-0">
-                {visibleSites.length} of {run.sites?.length || 0} sites · {run.latency_ms} ms
+                {visibleSites.length} of {run.sites?.length || 0} sites
               </span>
             </div>
 
@@ -91,7 +86,7 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start space-x-3 text-amber-900 min-w-0">
                 <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <strong>Input Warnings Detected</strong>
+                  <strong>Please check your data</strong>
                   <ul className="list-disc list-inside text-xs space-y-1 text-amber-800 break-words">
                     {run.warnings.map((warning) => <li key={warning}>{warning}</li>)}
                   </ul>
@@ -104,13 +99,13 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
               
               {/* Search input */}
               <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
-                <span>Search Sites</span>
+                <span>Search</span>
                 <div className="relative min-w-0">
                   <Search className="absolute inset-y-0 left-3 my-auto w-4 h-4 text-gray-400" />
                   <input 
                     value={query} 
                     onChange={(event) => setQuery(event.target.value)} 
-                    placeholder="Find a site..." 
+                    placeholder="Site name…" 
                     className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#5E7C0A]/20 focus:border-[#5E7C0A]"
                   />
                 </div>
@@ -118,7 +113,7 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
 
               {/* Risk Level Filter */}
               <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
-                <span>Risk Level</span>
+                <span>Risk</span>
                 <select 
                   value={riskFilter} 
                   onChange={(event) => setRiskFilter(event.target.value)}
@@ -131,7 +126,7 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
 
               {/* Unusual Behavior Filter */}
               <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
-                <span>Unusual Behavior</span>
+                <span>Activity</span>
                 <select 
                   value={unusualFilter} 
                   onChange={(event) => setUnusualFilter(event.target.value)}
@@ -151,14 +146,14 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
               <table className="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
                 <thead>
                   <tr className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-100">
-                    <th className="p-3.5">Site ID</th>
-                    <th className="p-3.5">As Of</th>
-                    <th className="p-3.5">Risk Level</th>
-                    <th className="p-3.5">Risk Score</th>
+                    <th className="p-3.5">Site</th>
+                    <th className="p-3.5">Date</th>
+                    <th className="p-3.5">Risk</th>
+                    <th className="p-3.5">Score</th>
                     <th className="p-3.5">Percentile</th>
-                    <th className="p-3.5">Behavior</th>
-                    <th className="p-3.5">Main Area</th>
-                    <th className="p-3.5">Top Drivers</th>
+                    <th className="p-3.5">Activity</th>
+                    <th className="p-3.5">Main issue</th>
+                    <th className="p-3.5">Top factors</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-body">
@@ -190,8 +185,8 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
               </table>
               {!visibleSites.length && (
                 <div className="py-12 text-center text-gray-400 space-y-1">
-                  <p className="text-sm font-medium">No sites match these active filters.</p>
-                  <p className="text-xs">Try clearing search terms or changing risk level filters.</p>
+                  <p className="text-sm font-medium">No matching sites.</p>
+                  <p className="text-xs">Try a different search or filter.</p>
                 </div>
               )}
             </div>
@@ -203,8 +198,7 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
       {/* Saved Run History Panel */}
       <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-4 min-w-0 box-border">
         <div className="border-b border-gray-100 pb-3 min-w-0">
-          <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Saved History</p>
-          <h2 className="text-xl font-heading font-bold text-[#111111]">Previous Runs</h2>
+          <h2 className="text-xl font-heading font-bold text-[#111111]">Past uploads</h2>
         </div>
 
         {runs.length ? (
@@ -217,13 +211,13 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
               >
                 <div className="space-y-1 truncate pr-2 min-w-0 flex-1">
                   <p className="text-sm font-bold text-[#111111] truncate group-hover:text-[#5E7C0A] transition-colors">
-                    {item.filename || 'JSON Input Run'}
+                    {item.filename || 'Manual entry'}
                   </p>
                   <p className="text-xs text-gray-400 truncate">{item.created_at} · {item.sites} sites</p>
                 </div>
                 <div className="text-right flex-shrink-0">
                   <span className="inline-block bg-white border border-gray-200 px-2.5 py-1 rounded-xl text-xs font-semibold text-gray-700 shadow-sm">
-                    {item.high} High / {item.elevated} Elev
+                    {item.high} high · {item.elevated} elevated
                   </span>
                 </div>
               </button>
@@ -231,7 +225,7 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
           </div>
         ) : (
           <div className="py-8 text-center text-gray-400 text-xs italic">
-            No saved runs yet. Upload a file above to create your first operational watchlist.
+            No uploads yet. Upload a file above to get started.
           </div>
         )}
       </section>

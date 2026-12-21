@@ -57,8 +57,8 @@ export default function ResetPassword({ onSwitchPage }) {
 
   return (
     <AuthLayout 
-      title="Choose New Password" 
-      subtitle="Enter a new secure password for your account"
+      title="Choose a new password" 
+      subtitle="You'll use it to sign in from now on"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMessage && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{errorMessage}{retryAfter > 0 ? ` Try again in ${retryAfter}s.` : ''}</p>}
@@ -71,7 +71,7 @@ export default function ResetPassword({ onSwitchPage }) {
 
         {/* New Password */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">New Password</label>
+          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">New password</label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
               <Lock className="w-4 h-4" />
@@ -88,7 +88,7 @@ export default function ResetPassword({ onSwitchPage }) {
           </div>
           <div className="flex items-center space-x-1.5 pt-1 text-[11px] text-gray-500">
             <ShieldCheck className={`w-3.5 h-3.5 ${password.length >= 12 ? 'text-[#5E7C0A]' : 'text-gray-400'}`} />
-            <span>Minimum 12 characters required</span>
+            <span>At least 12 characters</span>
           </div>
           {password && <div aria-live="polite" className="space-y-1 pt-1">
             <div className="h-1.5 overflow-hidden rounded-full bg-gray-200"><div className={`h-full transition-all ${strengthColors[strength]}`} style={{ width: `${(strength + 1) * 20}%` }} /></div>
@@ -98,7 +98,7 @@ export default function ResetPassword({ onSwitchPage }) {
 
         {/* Confirm Password */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Confirm New Password</label>
+          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Confirm password</label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
               <Lock className="w-4 h-4" />
@@ -109,7 +109,7 @@ export default function ResetPassword({ onSwitchPage }) {
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter new password" 
+              placeholder="Type it again" 
               className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#5E7C0A]/20 focus:border-[#5E7C0A] transition-all"
             />
           </div>
@@ -123,11 +123,11 @@ export default function ResetPassword({ onSwitchPage }) {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin text-[#E5CF00]" />
-              <span className="text-sm">Updating password...</span>
+              <span className="text-sm">Saving…</span>
             </>
           ) : (
             <>
-              <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Reset Password'}</span>
+              <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Save password'}</span>
               <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
             </>
           )}

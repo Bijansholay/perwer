@@ -27,8 +27,8 @@ export default function ForgotPassword({ onSwitchPage }) {
 
   return (
     <AuthLayout 
-      title= {submitted ? "" : "Reset Password"}  
-      subtitle= {submitted ? "" : "Enter your email to receive a secure recovery link"}
+      title= {submitted ? "" : "Reset your password"}  
+      subtitle= {submitted ? "" : "We'll email you a link to reset it"}
     >
       {submitted ? (
         <div className="space-y-6 py-4 text-center">
@@ -36,7 +36,7 @@ export default function ForgotPassword({ onSwitchPage }) {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h3 className="font-heading font-bold text-lg text-[#111111]">Check Your Email</h3>
+            <h3 className="font-heading font-bold text-lg text-[#111111]">Check your email</h3>
             <p className="text-xs text-gray-600 font-body leading-relaxed">
               {confirmationMessage}
             </p>
@@ -47,7 +47,7 @@ export default function ForgotPassword({ onSwitchPage }) {
             className="w-full py-3 px-4 bg-[#111111] hover:bg-[#5E7C0A] text-white font-semibold rounded-2xl text-xs transition-colors flex items-center justify-center space-x-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Return to Sign In</span>
+            <span>Back to sign in</span>
           </button>
         </div>
       ) : (
@@ -55,7 +55,7 @@ export default function ForgotPassword({ onSwitchPage }) {
           {errorMessage && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{errorMessage}{retryAfter > 0 ? ` Try again in ${retryAfter}s.` : ''}</p>}
           
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Email Address</label>
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Email</label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                 <Mail className="w-4 h-4" />
@@ -80,11 +80,11 @@ export default function ForgotPassword({ onSwitchPage }) {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-[#E5CF00]" />
-                <span className="text-sm">Sending link...</span>
+                <span className="text-sm">Sending…</span>
               </>
             ) : (
               <>
-                <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Send Reset Link'}</span>
+                <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Send link'}</span>
                 <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
               </>
             )}

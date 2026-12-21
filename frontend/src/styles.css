@@ -166,14 +166,6 @@ main {
   margin:0
 }
 
-.eyebrow {
-  text-transform:uppercase;
-  letter-spacing:.11em;
-  font-size:10px;
-  font-weight:750;
-  color:#718078;
-  margin:0 0 8px
-}
 
 .muted,small {
   color:#718078
@@ -276,17 +268,7 @@ main {
 
 .stat-card[style*="--stat-color"] strong { color:var(--stat-color) }
 
-.panel-heading {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  margin-bottom:16px
-}
 
-.panel-heading .eyebrow {
-  margin-bottom:5px
-}
 
 .table-scroll {
   overflow:auto
@@ -364,20 +346,8 @@ td:first-child small {
 .score-caption { margin-top:12px!important; max-width:380px; line-height:1.5 }
 .action-panel h2 { max-width:900px; line-height:1.4 }
 .validation-context { background:#f7faf6 }
-.driver-legend { display:flex; gap:12px; font-size:11px; color:#68766e }
-.driver-legend span { display:inline-flex; align-items:center; gap:5px }
-.driver-legend i { display:inline-block; width:9px; height:9px; border-radius:50%; background:#66a678 }
-.driver-legend .legend-negative { background:#d98a63 }
 .checklist label { display:flex; gap:10px; align-items:flex-start; cursor:pointer }
 .checklist input { margin-top:4px; accent-color:#1e603c }
-.trend-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
-.trend-card { min-width:0; padding:13px; border:1px solid #edf0ec; border-radius:10px }
-.trend-title,.trend-dates { display:flex; justify-content:space-between; gap:8px; font-size:11px }
-.trend-title span,.trend-dates { color:#718078 }
-.trend-card svg { display:block; width:100%; height:135px; margin-top:8px; overflow:visible }
-.trend-card circle { fill:#287147 }
-.trend-line { fill:none; stroke:#287147; stroke-width:1.8; vector-effect:non-scaling-stroke }
-.chart-axis { stroke:#dfe6df; stroke-width:.7; vector-effect:non-scaling-stroke }
 .version-inline { font-size:13px; line-height:1.7; overflow-wrap:anywhere }
 .mode-tabs { display:flex; gap:8px; border-bottom:1px solid #dce5dc }
 .mode-tabs button { border:0; background:transparent; color:#68766e; padding:10px 14px; border-radius:8px 8px 0 0; cursor:pointer; font:inherit }
@@ -476,50 +446,13 @@ td:first-child small {
   gap:16px
 }
 
-.bar-list {
-  display:grid;
-  gap:15px
-}
 
-.bar-row {
-  min-width:0
-}
 
-.bar-label {
-  display:flex;
-  justify-content:space-between;
-  gap:12px;
-  font-size:12px;
-  margin-bottom:6px
-}
 
-.bar-label strong {
-  font-variant-numeric:tabular-nums
-}
 
-.bar-track {
-  height:7px;
-  background:#edf1eb;
-  border-radius:8px;
-  overflow:hidden
-}
 
-.bar-track i {
-  display:block;
-  height:100%;
-  background:#66a678;
-  border-radius:inherit
-}
 
-.bar-track i.bar-negative {
-  background:#d98a63
-}
 
-.bar-row small {
-  display:block;
-  margin-top:4px;
-  font-size:10px
-}
 
 .checklist {
   padding-left:20px;
@@ -642,10 +575,7 @@ footer {
 
   .filters { align-items:stretch; flex-direction:column }
   .filters input,.filters select { width:100% }
-  .trend-grid { grid-template-columns:1fr }
   .site-risk-heading { align-items:flex-start; flex-direction:column }
-  .panel-heading { align-items:flex-start; flex-direction:column }
-  .driver-legend { flex-wrap:wrap }
   .manual-controls { grid-template-columns:1fr }
   .site-picker { align-items:stretch; flex-direction:column }
 

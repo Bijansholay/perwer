@@ -178,3 +178,18 @@ def test_redis_failure_fails_closed_for_auth(client, monkeypatch):
     response = client.post("/api/v1/auth/signup-request", json={"email": "offline@example.com"})
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "RATE_LIMIT_UNAVAILABLE"
+
+
+def test_model_card_is_admin_only(client, test_database):
+    _user_id, user_cookie = _make_user(
+        test_database, email="analyst@example.com", status="active", password="UserPassword!2026"
+    )
+    client.cookies.set(session_cookie_name(), user_cookie)
+    assert client.get("/api/v1/model/card").status_code == 403
+    assert client.get("/api/v1/runs").status_code == 200
+
+    _admin_id, admin_cookie = _make_user(
+        test_database, email="admin@example.com", status="active", role="admin", password="AdminPassword!2026"
+    )
+    client.cookies.set(session_cookie_name(), admin_cookie)
+    assert client.get("/api/v1/model/card").status_code == 200

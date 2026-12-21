@@ -26,8 +26,8 @@ export default function Login({ onSwitchPage, onLoginSuccess, notice }) {
 
   return (
     <AuthLayout 
-      title="Welcome Back" 
-      subtitle="Sign in to access your mast early-warning dashboards"
+      title="Welcome back" 
+      subtitle="Sign in to your account"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {notice && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
@@ -35,7 +35,7 @@ export default function Login({ onSwitchPage, onLoginSuccess, notice }) {
         
         {/* Email Input */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Email Address</label>
+          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Email</label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
               <Mail className="w-4 h-4" />
@@ -89,11 +89,11 @@ export default function Login({ onSwitchPage, onLoginSuccess, notice }) {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin text-[#E5CF00]" />
-              <span className="text-sm">Authenticating...</span>
+              <span className="text-sm">Signing in…</span>
             </>
           ) : (
             <>
-              <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Sign In'}</span>
+              <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Sign in'}</span>
               <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
             </>
           )}
@@ -102,13 +102,13 @@ export default function Login({ onSwitchPage, onLoginSuccess, notice }) {
         {/* Sign up prompt */}
         <div className="text-center pt-2">
           <p className="text-xs text-gray-600 font-body">
-            Don't have an account yet?{' '}
+            Don't have an account?{' '}
             <button 
               type="button" 
               onClick={() => onSwitchPage('signup')}
               className="text-[#5E7C0A] font-bold hover:underline"
             >
-              Request sign up
+              Request access
             </button>
           </p>
         </div>

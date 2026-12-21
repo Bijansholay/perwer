@@ -78,7 +78,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
     if (!cleanSiteName || !topology || !rows.length) return;
     const hasReadings = rows.some((row) => form.columns.some((column) => row[column] !== '' && row[column] != null));
     if (!hasReadings) {
-      onError('Enter at least one site reading before scoring.');
+      onError('Enter at least one reading.');
       return;
     }
     setBusy(true);
@@ -109,14 +109,14 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start space-x-3 text-amber-900" role="status">
             <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <strong>Input Warnings Detected</strong>
+              <strong>Please check your data</strong>
               <ul className="list-disc list-inside text-xs space-y-1 text-amber-800">
                 {detail.warnings.map((warning) => <li key={warning}>{warning}</li>)}
               </ul>
             </div>
           </div>
         )}
-        <SiteAnalytics detail={detail} busy={busy} meta={meta} onBack={() => setDetail(null)} backLabel="Back to predictor" />
+        <SiteAnalytics detail={detail} busy={busy} meta={meta} onBack={() => setDetail(null)} backLabel="Back" />
       </div>
     );
   }
@@ -127,16 +127,11 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
       {/* Page Header */}
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
         <div className="space-y-1 min-w-0">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs uppercase tracking-wider font-semibold bg-[#5E7C0A]/10 text-[#5E7C0A] px-2.5 py-1 rounded-full">
-              One-Site Assessment
-            </span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-heading font-black text-[#111111] tracking-tight truncate">
-            Predict for One Site
+            Check a Site
           </h1>
           <p className="text-sm text-gray-500 font-body">
-            Upload site history or enter daily readings to see this site's score and deep analytics.
+            Upload a file or enter daily readings to see a site's outage risk.
           </p>
         </div>
       </div>
@@ -153,7 +148,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
           onClick={() => setMode('upload')}
         >
           <FileSpreadsheet className={`w-4 h-4 ${mode === 'upload' ? 'text-[#E5CF00]' : 'text-gray-400'}`} />
-          <span>Upload a File</span>
+          <span>Upload a file</span>
         </button>
 
         <button 
@@ -166,7 +161,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
           onClick={() => setMode('manual')}
         >
           <Edit3 className={`w-4 h-4 ${mode === 'manual' ? 'text-[#E5CF00]' : 'text-gray-400'}`} />
-          <span>Enter Readings</span>
+          <span>Enter readings</span>
         </button>
       </div>
 
@@ -174,9 +169,8 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
       {mode === 'upload' ? (
         <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6 min-w-0 overflow-hidden">
           <div className="border-b border-gray-100 pb-4">
-            <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Upload Mode</p>
-            <h2 className="text-xl font-heading font-bold text-[#111111]">Choose Site History File</h2>
-            <p className="text-xs text-gray-500 pt-1">Upload a CSV or XLSX file, then choose a site to view its score and analytics.</p>
+            <h2 className="text-xl font-heading font-bold text-[#111111]">Upload a file</h2>
+            <p className="text-xs text-gray-500 pt-1">CSV or Excel file with your sites' daily records.</p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 bg-gray-50 p-6 rounded-2xl border border-gray-100 min-w-0">
@@ -195,11 +189,11 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
               {busy ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-[#E5CF00]" />
-                  <span>Scoring file...</span>
+                  <span>Checking…</span>
                 </>
               ) : (
                 <>
-                  <span>Score File</span>
+                  <span>Check risk</span>
                   <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
                 </>
               )}
@@ -210,7 +204,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start space-x-3 text-amber-900 min-w-0" role="status">
               <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
               <div className="space-y-1 min-w-0 flex-1">
-                <strong>Input Warnings Detected</strong>
+                <strong>Please check your data</strong>
                 <ul className="list-disc list-inside text-xs space-y-1 text-amber-800 break-words">
                   {run.warnings.map((warning) => <li key={warning}>{warning}</li>)}
                 </ul>
@@ -221,7 +215,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
           {run && (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-4 bg-gray-50 p-6 rounded-2xl border border-gray-100 min-w-0">
               <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 min-w-0">
-                <span>Select Monitored Site</span>
+                <span>Choose a site</span>
                 <select 
                   value={siteId} 
                   onChange={(event) => setSiteId(event.target.value)}
@@ -239,7 +233,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
                 disabled={!siteId || busy} 
                 onClick={openUploadedSite}
               >
-                <span>Open Site Analytics</span>
+                <span>View site</span>
                 <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
               </button>
             </div>
@@ -248,18 +242,17 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
       ) : (
         <form className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6 min-w-0 overflow-hidden" onSubmit={scoreManual}>
           <div className="border-b border-gray-100 pb-4">
-            <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Manual Mode</p>
-            <h2 className="text-xl font-heading font-bold text-[#111111]">Enter Daily Readings</h2>
-            <p className="text-xs text-gray-500 pt-1">Enter recent daily telemetry readings for this site. Deep analytics appear immediately after scoring.</p>
+            <h2 className="text-xl font-heading font-bold text-[#111111]">Enter daily readings</h2>
+            <p className="text-xs text-gray-500 pt-1">Fill in the readings you have. Blank cells are fine.</p>
           </div>
 
           {!form ? (
-            <div className="py-12 text-center text-gray-400 text-xs italic">Loading entry fields...</div>
+            <div className="py-12 text-center text-gray-400 text-xs italic">Loading…</div>
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-100 min-w-0">
                 <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
-                  <span>Site Name</span>
+                  <span>Site name</span>
                   <input 
                     required 
                     value={siteName} 
@@ -270,7 +263,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
                 </label>
 
                 <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
-                  <span>Design Topology</span>
+                  <span>Topology</span>
                   <select 
                     required 
                     value={topology} 
@@ -282,7 +275,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
                 </label>
 
                 <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-0">
-                  <span>Number of Days</span>
+                  <span>Days</span>
                   <select 
                     value={dayCount} 
                     onChange={(event) => setDayCount(Number(event.target.value))}
@@ -334,11 +327,11 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
                 {busy ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin text-[#E5CF00]" />
-                    <span>Scoring readings...</span>
+                    <span>Checking…</span>
                   </>
                 ) : (
                   <>
-                    <span>Get Site Explanation & Score</span>
+                    <span>Check risk</span>
                     <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
                   </>
                 )}
@@ -351,7 +344,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
       {busy && !detail && (
         <div className="flex items-center justify-center space-x-2 text-xs text-gray-500 py-4" role="status">
           <Loader2 className="w-4 h-4 animate-spin text-[#5E7C0A]" />
-          <span>Scoring can take a few seconds...</span>
+          <span>This can take a few seconds…</span>
         </div>
       )}
 

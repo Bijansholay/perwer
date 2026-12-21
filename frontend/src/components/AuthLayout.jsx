@@ -26,21 +26,6 @@ export default function AuthLayout({ children, title, subtitle }) {
         {/* Form Content */}
         {children}
 
-        {/* Footer Credit */}
-        <div className="text-center pt-4 border-t border-gray-100">
-            <p className="text-xs text-gray-400 font-body">
-                A subsidiary of{' '}
-                <a 
-                    href="https://www.3reeinnovations.com" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-[#5E7C0A]"
-                >
-                   3ree Innovations
-                </a>
-            </p>
-        </div>
-
       </div>
     </div>
   );

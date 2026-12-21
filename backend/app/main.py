@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from app.auth.admin_router import router as admin_auth_router
-from app.auth.deps import csrf_guard, get_current_user
+from app.auth.deps import csrf_guard, get_current_user, require_admin
 from app.auth.ratelimit import enforce_authenticated_limit
 from app.auth.router import router as auth_router
 from app.auth.session import validate_auth_settings
@@ -150,5 +150,5 @@ app.include_router(admin_auth_router, prefix="/api/v1/admin")
 _protected_dependencies = [Depends(get_current_user), Depends(csrf_guard), Depends(enforce_authenticated_limit)]
 app.include_router(score.router, prefix="/api/v1", dependencies=_protected_dependencies)
 app.include_router(meta.router, prefix="/api/v1", dependencies=_protected_dependencies)
-app.include_router(model.router, prefix="/api/v1", dependencies=_protected_dependencies)
+app.include_router(model.router, prefix="/api/v1", dependencies=[*_protected_dependencies, Depends(require_admin)])
 app.include_router(runs.router, prefix="/api/v1", dependencies=_protected_dependencies)

@@ -6,7 +6,7 @@ export default function ModelCard({ card, meta }) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-gray-500 space-y-3">
         <div className="w-8 h-8 border-4 border-[#5E7C0A] border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium font-body">Loading model card details...</p>
+        <p className="text-sm font-medium font-body">Loading…</p>
       </div>
     );
   }
@@ -29,24 +29,19 @@ export default function ModelCard({ card, meta }) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-[#E5CF00]/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
         <div className="space-y-1 z-10">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs uppercase tracking-wider font-semibold bg-[#5E7C0A]/10 text-[#5E7C0A] px-2.5 py-1 rounded-full">
-              Model Transparency & Auditing
-            </span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-heading font-black text-[#111111] tracking-tight">
-            AI Model Card
+            Model details
           </h1>
           <p className="text-sm text-gray-500 font-body">
-            Technical specifications, training performance, and validation summaries loaded directly from the serving artifact.
+            How the current model was trained and how well it performs.
           </p>
         </div>
 
         <div className="flex items-center space-x-3 z-10 bg-gray-50 px-4 py-3 rounded-2xl border border-gray-200/60 flex-shrink-0">
           <Calendar className="w-5 h-5 text-[#5E7C0A]" />
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Trained Date</p>
-            <p className="text-sm font-heading font-bold text-[#111111]">{card.trained_at || 'Date unavailable'}</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Trained</p>
+            <p className="text-sm font-heading font-bold text-[#111111]">{card.trained_at || 'Not available'}</p>
           </div>
         </div>
       </div>
@@ -56,7 +51,7 @@ export default function ModelCard({ card, meta }) {
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-start space-x-3 text-amber-900 shadow-sm">
           <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <h3 className="text-sm font-heading font-bold">Operational Model Warnings</h3>
+            <h3 className="text-sm font-heading font-bold">Warnings</h3>
             <ul className="list-disc list-inside text-xs space-y-1 text-amber-800">
               {warnings.map((warning) => <li key={warning}>{warning}</li>)}
             </ul>
@@ -72,66 +67,66 @@ export default function ModelCard({ card, meta }) {
               <Cpu className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Active Algorithm</p>
+              <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Model in use</p>
               <h2 className="text-xl font-heading font-bold text-[#111111]">{card.selected_model || 'Unavailable'}</h2>
             </div>
           </div>
           <span className="inline-flex items-center space-x-1.5 bg-[#E5CF00]/20 text-[#111111] px-3 py-1 rounded-full text-xs font-semibold">
-            <span>Training Window: {formatWindow(card)}</span>
+            <span>Training data: {formatWindow(card)}</span>
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-600 pt-2">
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Why This Model Was Chosen</p>
+            <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Why this model</p>
             <p className="font-body text-gray-700 bg-gray-50 p-4 rounded-2xl border border-gray-100">
-              {card.selection_reason || 'No model selection reason was provided.'}
+              {card.selection_reason || 'Not provided.'}
             </p>
           </div>
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Outage Target Definition</p>
+            <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">What counts as an outage</p>
             <p className="font-body text-gray-700 bg-gray-50 p-4 rounded-2xl border border-gray-100">
-              {card.outage_definition || 'Outage definition unavailable.'}
+              {card.outage_definition || 'Not provided.'}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-gray-500 font-medium">
-          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">📊 {card.sites ?? card.n_sites ?? '—'} Monitored Sites</span>
-          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">📅 {card.site_days ?? card.n_site_days ?? '—'} Total Site-Days Analyzed</span>
-          {card.data_file && <span className="bg-gray-100 px-3 py-1.5 rounded-lg truncate max-w-md">📁 Source File: {card.data_file}</span>}
+          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">{card.sites ?? card.n_sites ?? '—'} sites</span>
+          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">{card.site_days ?? card.n_site_days ?? '—'} site-days of data</span>
+          {card.data_file && <span className="bg-gray-100 px-3 py-1.5 rounded-lg truncate max-w-md">File: {card.data_file}</span>}
         </div>
       </div>
 
       {/* Metrics Grid*/}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard 
-          label="PR-AUC Score" 
+          label="PR-AUC" 
           value={format(metrics.pr_auc_model)} 
           icon={BarChart3} 
-          description="Precision-Recall accuracy measuring reliability for rare outage events." 
+          description="How well the model catches outages, which are rare. Higher is better." 
         />
         <MetricCard 
-          label="ROC-AUC Score" 
+          label="ROC-AUC" 
           value={format(metrics.roc_auc_model)} 
           icon={ShieldCheck} 
           iconColor="text-blue-600" 
-          description="Overall classification separation strength across prediction thresholds." 
+          description="How well it tells outage days apart from normal days. Higher is better." 
         />
         <MetricCard 
-          label="Base Outage Rate" 
+          label="Outage rate" 
           value={formatPercent(card.base_rate_all)} 
           icon={Layers} 
           iconColor="text-amber-600" 
-          description="Historical baseline frequency of recorded downtime across the dataset." 
+          description="Share of days with an outage in the training data." 
         />
         <MetricCard 
-          label="Validation Status" 
-          value={card.validated ? 'Verified' : 'Unverified'} 
+          label="Validation" 
+          value={card.validated ? 'Passed' : 'Not passed'} 
           icon={CheckCircle2} 
           iconColor="text-[#5E7C0A]" 
           highlight={card.validated} 
-          description="Confirms whether out-of-sample backtesting passed acceptance thresholds." 
+          description="Whether the model passed testing on data it had not seen before." 
         />
       </div>
 
@@ -141,8 +136,7 @@ export default function ModelCard({ card, meta }) {
         {/* Leaderboard Table */}
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-4">
           <div>
-            <h3 className="text-lg font-heading font-bold text-[#111111]">Algorithm Bake-off Leaderboard</h3>
-            <p className="text-xs text-gray-500">Performance comparison against alternative ML models</p>
+            <h3 className="text-lg font-heading font-bold text-[#111111]">Models compared</h3>
           </div>
           {leaderboard.length ? (
             <div className="overflow-x-auto rounded-2xl border border-gray-100">
@@ -166,24 +160,24 @@ export default function ModelCard({ card, meta }) {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-gray-400 italic py-4">Leaderboard data is not provided by this model card.</p>
+            <p className="text-xs text-gray-400 italic py-4">No comparison available.</p>
           )}
         </div>
 
         {/* Level Hits Validation Table */}
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-4">
           <div>
-            <h3 className="text-lg font-heading font-bold text-[#111111]">Risk Tier Hit Rates</h3>
-            <p className="text-xs text-gray-500">Historical accuracy: how often risk tiers led to actual outages</p>
+            <h3 className="text-lg font-heading font-bold text-[#111111]">Accuracy by risk level</h3>
+            <p className="text-xs text-gray-500">How often each risk level was followed by an outage</p>
           </div>
           {levels.length ? (
             <div className="overflow-x-auto rounded-2xl border border-gray-100">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-100">
-                    <th className="p-3">Risk Level</th>
-                    <th className="p-3">Days Flagged</th>
-                    <th className="p-3">Followed by Outage</th>
+                    <th className="p-3">Risk level</th>
+                    <th className="p-3">Days</th>
+                    <th className="p-3">Outage rate</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-body">
@@ -200,7 +194,7 @@ export default function ModelCard({ card, meta }) {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-gray-400 italic py-4">Risk level validation data is not provided.</p>
+            <p className="text-xs text-gray-400 italic py-4">Not available.</p>
           )}
         </div>
 
@@ -210,10 +204,9 @@ export default function ModelCard({ card, meta }) {
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-heading font-bold text-[#111111]">Global Feature Importance</h3>
-            <p className="text-xs text-gray-500">Top telemetry signals driving overall model predictions across historical site data</p>
+            <h3 className="text-lg font-heading font-bold text-[#111111]">Most important factors</h3>
           </div>
-          <span className="text-xs bg-[#E5CF00]/20 text-[#111111] px-3 py-1 rounded-full font-semibold">Top 15 Drivers</span>
+          <span className="text-xs bg-[#E5CF00]/20 text-[#111111] px-3 py-1 rounded-full font-semibold">Top 15</span>
         </div>
 
         {importanceList.length > 0 ? (
@@ -238,7 +231,7 @@ export default function ModelCard({ card, meta }) {
             })}
           </div>
         ) : (
-          <p className="text-xs text-gray-400 italic py-4">Feature importance list unavailable.</p>
+          <p className="text-xs text-gray-400 italic py-4">Not available.</p>
         )}
       </div>
 
@@ -248,15 +241,14 @@ export default function ModelCard({ card, meta }) {
         {/* Required Columns / Readiness */}
         <div className="lg:col-span-2 bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-4">
           <div>
-            <h3 className="text-lg font-heading font-bold text-[#111111]">Input Column Readiness</h3>
-            <p className="text-xs text-gray-500">Required daily operational columns checked by the scoring engine</p>
+            <h3 className="text-lg font-heading font-bold text-[#111111]">Data checks</h3>
           </div>
           {readiness.length ? (
             <div className="max-h-64 overflow-y-auto rounded-2xl border border-gray-100">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-100 sticky top-0">
-                    <th className="p-3">Input Column Name</th>
+                    <th className="p-3">Check</th>
                     <th className="p-3">Status</th>
                   </tr>
                 </thead>
@@ -268,7 +260,7 @@ export default function ModelCard({ card, meta }) {
                           item.check ? (
                             <span>
                               <strong className="text-[#111111]">{item.check}</strong>: {item.value} 
-                              <span className="text-gray-400 ml-1">(Needs {item.needs})</span>
+                              <span className="text-gray-400 ml-1">(needs {item.needs})</span>
                               </span>
                             ) : (
                               item.column || item.name || item.input || item.field || item.col || JSON.stringify(item)
@@ -282,7 +274,7 @@ export default function ModelCard({ card, meta }) {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-gray-400 italic">Input readiness details unavailable.</p>
+            <p className="text-xs text-gray-400 italic">Not available.</p>
           )}
         </div>
 
@@ -290,8 +282,7 @@ export default function ModelCard({ card, meta }) {
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6 flex flex-col justify-between">
           <div className="space-y-4">
             <div>
-              <h3 className="text-lg font-heading font-bold text-[#111111]">Model Limits & Guidance</h3>
-              <p className="text-xs text-gray-500">Operational boundary conditions</p>
+              <h3 className="text-lg font-heading font-bold text-[#111111]">Limitations</h3>
             </div>
             {limits.length > 0 ? (
               <ul className="space-y-2.5">
@@ -303,14 +294,14 @@ export default function ModelCard({ card, meta }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-gray-400 italic">No operational limitations specified.</p>
+              <p className="text-xs text-gray-400 italic">None listed.</p>
             )}
           </div>
 
           <div className="pt-4 border-t border-gray-100">
-            <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Runtime Version Pins</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Software versions</p>
             <p className="text-xs font-mono text-gray-700 bg-gray-50 p-3 rounded-xl border border-gray-100 truncate">
-              {Object.entries(card.versions || {}).map(([name, ver]) => `${name} ${ver}`).join(' · ') || 'Versions unavailable'}
+              {Object.entries(card.versions || {}).map(([name, ver]) => `${name} ${ver}`).join(' · ') || 'Not available'}
             </p>
           </div>
         </div>

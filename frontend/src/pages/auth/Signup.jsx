@@ -27,8 +27,8 @@ export default function Signup({ onSwitchPage }) {
 
   return (
     <AuthLayout 
-      title={submitted ? "" : "Request Access"} 
-      subtitle={submitted ? "" : "Submit your email for admin review and approval"}
+      title={submitted ? "" : "Request access"} 
+      subtitle={submitted ? "" : "An admin will review your request"}
     >
       {submitted ? (
         <div className="space-y-6 py-4 text-center">
@@ -36,7 +36,7 @@ export default function Signup({ onSwitchPage }) {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h3 className="font-heading font-bold text-lg text-[#111111]">Request Submitted</h3>
+            <h3 className="font-heading font-bold text-lg text-[#111111]">Request sent</h3>
             <p className="text-xs text-gray-600 font-body leading-relaxed">
               {confirmationMessage}
             </p>
@@ -46,7 +46,7 @@ export default function Signup({ onSwitchPage }) {
             onClick={() => onSwitchPage('login')}
             className="w-full py-3 px-4 bg-gray-100 hover:bg-gray-200 text-[#111111] font-semibold rounded-2xl text-xs transition-colors"
           >
-            Return to Sign In
+            Back to sign in
           </button>
         </div>
       ) : (
@@ -54,7 +54,7 @@ export default function Signup({ onSwitchPage }) {
           {errorMessage && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{errorMessage}{retryAfter > 0 ? ` Try again in ${retryAfter}s.` : ''}</p>}
           
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Work Email Address</label>
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Work email</label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                 <Mail className="w-4 h-4" />
@@ -82,11 +82,11 @@ export default function Signup({ onSwitchPage }) {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-[#E5CF00]" />
-                <span className="text-sm">Submitting request...</span>
+                <span className="text-sm">Sending…</span>
               </>
             ) : (
               <>
-                <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Submit for Approval'}</span>
+                <span className="text-sm">{retryAfter > 0 ? `Try again in ${retryAfter}s` : 'Request access'}</span>
                 <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
               </>
             )}

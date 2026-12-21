@@ -37,7 +37,7 @@ def _too_large(size: int) -> APIError:
     return APIError(
         413,
         "FILE_TOO_LARGE",
-        f"Upload exceeds the {settings.max_upload_mb} MB limit.",
+        f"This file is larger than the {settings.max_upload_mb} MB limit.",
         {"size_bytes": size, "max_upload_mb": settings.max_upload_mb},
     )
 
@@ -55,7 +55,7 @@ async def parse_request(request: Request) -> ParsedInput:
         filename = getattr(upload, "filename", None) or "upload"
         suffix = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
         if suffix not in {"csv", "xlsx"}:
-            raise APIError(415, "UNSUPPORTED_FILE", "Only .csv and .xlsx files are supported.", {"filename": filename})
+            raise APIError(415, "UNSUPPORTED_FILE", "Only CSV and Excel (.xlsx) files are supported.", {"filename": filename})
         contents = await upload.read(max_bytes + 1)
         if len(contents) > max_bytes:
             raise _too_large(len(contents))
@@ -65,7 +65,7 @@ async def parse_request(request: Request) -> ParsedInput:
             else:
                 frame = pd.read_excel(BytesIO(contents), engine="openpyxl")
         except Exception as exc:
-            raise APIError(422, "UNREADABLE_FILE", "The uploaded file could not be parsed.", {"reason": str(exc)}) from exc
+            raise APIError(422, "UNREADABLE_FILE", "We couldn't read this file. Check that it's a valid CSV or Excel file.", {"reason": str(exc)}) from exc
         site_id_value = form.get("site_id")
         return ParsedInput(
             frame=frame,
@@ -109,7 +109,7 @@ def validate_frame(frame: pd.DataFrame, artifact: dict[str, Any]) -> tuple[pd.Da
         raise APIError(
             422,
             "MISSING_COLUMNS",
-            f"Required column(s) missing: {', '.join(missing_required)}",
+            f"Your file is missing these columns: {', '.join(missing_required)}. Please use the template.",
             {"missing": missing_required, "missing_columns": missing_required},
         )
 
@@ -120,12 +120,12 @@ def validate_frame(frame: pd.DataFrame, artifact: dict[str, Any]) -> tuple[pd.Da
     except Exception as exc:
         message = str(exc)
         if "future" in message.lower():
-            raise APIError(422, "FUTURE_DATES", "The Day column contains dates after today.", {"reason": message}) from exc
-        raise APIError(422, "BAD_DATES", "The Day column contains values that could not be parsed as day-first dates.", {"reason": message}) from exc
+            raise APIError(422, "FUTURE_DATES", "Some dates in the Day column are in the future.", {"reason": message}) from exc
+        raise APIError(422, "BAD_DATES", "Some dates in the Day column couldn't be read. Use the same date format as the template.", {"reason": message}) from exc
 
     schema = artifact["schema"]
     expected = list(dict.fromkeys([site_col, day_col, *schema.get("static_cat", []), *schema.get("static_num", []), *schema.get("dyn_cols", [])]))
-    warnings = [f"Column '{column}' is missing" for column in expected if column not in frame.columns]
+    warnings = [f"Missing column: {column}" for column in expected if column not in frame.columns]
 
     min_days = int(cfg.get("min_history_days", 1))
     days_by_site = frame.groupby(site_col, dropna=True)[day_col].nunique()
@@ -133,7 +133,7 @@ def validate_frame(frame: pd.DataFrame, artifact: dict[str, Any]) -> tuple[pd.Da
         raise APIError(
             422,
             "NO_SCORABLE_SITES",
-            f"No site has the minimum {min_days} days of history required for scoring.",
+            f"No site has the {min_days} days of data needed for a score.",
             {"min_history_days": min_days},
         )
 
@@ -145,7 +145,11 @@ def validate_frame(frame: pd.DataFrame, artifact: dict[str, Any]) -> tuple[pd.Da
         noun = "site" if count == 1 else "sites"
         verb = "has" if count == 1 else "have"
         names = ", ".join(str(site) for site in short_sites.index[:5])
-        return f"{count} {noun} {verb} fewer than {limit} days of history; their scores are unreliable: {names}"
+        scores = "its score" if count == 1 else "their scores"
+        reliability = "isn't reliable" if count == 1 else "aren't reliable"
+        if limit != min_days:
+            reliability = "may be less reliable"
+        return f"{count} {noun} {verb} less than {limit} days of data, so {scores} {reliability}: {names}"
 
     minimum_warning = short_history_warning(min_days)
     recommended_warning = short_history_warning(RECOMMENDED_HISTORY_DAYS)
