@@ -82,23 +82,26 @@ Render web services must bind to `PORT` (default 10000). Render Key Value provid
 
 For Supabase, copy the Session pooler URL from the project's **Connect** dialog into `DATABASE_URL`. Render is listed as IPv4-only by Supabase, so use the shared pooler's IPv4-compatible session mode; this API is a persistent backend, not a serverless function. Copy the entire connection URL and percent-encode any reserved characters in the database password. Supabase documents the [IPv4 compatibility options](https://supabase.com/docs/guides/platform/ipv4-address) and [Postgres connection modes](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
-## Deploy on Google Cloud Run
+## Deploy on AWS ECS with Fargate
 
-The backend includes a Cloud Run Dockerfile. It uses Python 3.12, installs LightGBM's OpenMP runtime, runs as a non-root user, and listens on Cloud Run's `PORT` (defaulting to 8080 locally). The model artifact is intentionally excluded from Git, so build from the local repository that contains `models/mast_warning_model.joblib`; `backend/.gcloudignore` includes it in the build upload, while `.dockerignore` keeps local credentials and development files out of the image.
+The backend Dockerfile is ready for ECS on Fargate: it uses Python 3.12, installs LightGBM's OpenMP runtime, runs as a non-root user, and listens on `PORT` (default `8080`). This keeps the current Render deployment available while adding AWS as another backend option. Fargate is available in Africa (Cape Town, `af-south-1`); AWS App Runner is not currently listed for that region, so ECS is the AWS option here when regional proximity matters. [Fargate regions](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate-Regions.html), [App Runner regions](https://docs.aws.amazon.com/general/latest/gr/apprunner.html)
 
-Use the same region for Cloud Run and the Artifact Registry repository. For users in West Africa, `africa-south1` (Johannesburg) is an available Cloud Run region; choose the closest Neon region available to reduce database round-trip time. Cloud Run is public at the network level so Vercel can proxy requests to it; the API still enforces its signed session cookie on protected routes.
+### First deployment
 
-1. In Google Cloud, select a project, enable billing, and enable Cloud Run, Cloud Build, Artifact Registry, and Secret Manager APIs. Create a Docker Artifact Registry repository in your chosen region.
-2. From the repository root, build and push the image from the local `backend/` directory. Replace `PROJECT_ID` and `REGION` with your values:
+1. In AWS, enable billing, opt in to `af-south-1` if needed, and create an Amazon ECR private repository named `perwer-api`. Use the same AWS region for ECR, ECS, and Secrets Manager. ECR stores the private Docker image. [ECR image guide](https://docs.aws.amazon.com/AmazonECR/latest/userguide/docker-push-ecr-image.html)
+2. Keep the Git-ignored model artifact out of Git. Build from the local checkout that contains `backend/models/mast_warning_model.joblib`, then push it to ECR:
 
    ```bash
-   gcloud builds submit backend --tag REGION-docker.pkg.dev/PROJECT_ID/perwer/api:latest
+   aws ecr get-login-password --region af-south-1 | docker login --username AWS --password-stdin YOUR_ACCOUNT_ID.dkr.ecr.af-south-1.amazonaws.com
+   docker build -t perwer-api:initial backend
+   docker tag perwer-api:initial YOUR_ACCOUNT_ID.dkr.ecr.af-south-1.amazonaws.com/perwer-api:initial
+   docker push YOUR_ACCOUNT_ID.dkr.ecr.af-south-1.amazonaws.com/perwer-api:initial
    ```
 
-   This sends the local model file to Cloud Build for inclusion in the private image. Keep the repository private; do not add the `.joblib` model to Git.
-3. Create these Secret Manager secrets and add their values in the Google Cloud Console: `DATABASE_URL` (Neon's pooled PostgreSQL URL), `JWT_SECRET` (at least 32 random bytes), `REDIS_URL` (the writable Upstash TCP connection URL from **Connect → TCP**, normally `rediss://default:...@...:6379`; do not use the REST URL or read-only credentials), and `RESEND_API_KEY`. Grant the Cloud Run runtime service account the Secret Manager Secret Accessor role for these secrets. Keep the secrets out of build arguments and source files.
-4. Create a Cloud Run Job using the image from step 2. Override the container command to `alembic` and arguments to `upgrade` and `head`. Expose `DATABASE_URL` to the job from Secret Manager, then execute and confirm the job succeeds. Run migrations as a one-off job before deploying new code; do not run Alembic on every autoscaled web-service startup.
-5. Create a Cloud Run Service from that same image. Set the region, port `8080`, minimum instances `0`, and a modest maximum instance count for spend control. Set health check path `/health`. Configure these non-secret environment variables:
+   The build context includes the local model file; `backend/.dockerignore` excludes credentials and local development files. Keep the ECR repository private.
+3. In AWS Secrets Manager, create secrets for `DATABASE_URL`, `JWT_SECRET`, `REDIS_URL`, and `RESEND_API_KEY`. `DATABASE_URL` must point to PostgreSQL and `REDIS_URL` must be a writable Redis connection URL. Existing Neon/Supabase and Upstash services can remain in use if reachable from AWS.
+4. In IAM, create the ECS task execution role and allow it to pull from ECR, write logs to CloudWatch, and read these secrets from Secrets Manager. Create a separate task role for application permissions; it can remain empty if the application does not call AWS APIs. [ECS IAM roles](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-iam-role-overview.html)
+5. In ECS, create a cluster and a Fargate task definition using the image in ECR. Set Linux/x86_64, container port `8080`, and environment variable `PORT=8080`. Add the production settings below and reference the four Secrets Manager secrets as container secrets:
 
    | Variable | Production value |
    | --- | --- |
@@ -115,19 +118,24 @@ Use the same region for Cloud Run and the Artifact Registry repository. For user
    | `CORS_ORIGINS` | Exact production Vercel origin(s), comma-separated |
    | `MODEL_PATH` | `models/mast_warning_model.joblib` |
 
-   Map `JWT_SECRET`, `DATABASE_URL`, `REDIS_URL`, and `RESEND_API_KEY` to their Secret Manager versions. Cloud Run supplies `PORT`; the Docker command uses it automatically. Enable unauthenticated invocation for the service so Vercel can reach it; application routes still require Perwer authentication.
-6. After deployment, copy the service's `https://...run.app` URL into both API destinations in `frontend/vercel.json`, commit that change, and deploy the frontend on Vercel. Keep the frontend API base as `/api/v1` so session cookies remain same-origin in the browser.
-7. Seed the super admin once from a trusted terminal or one-off Cloud Run Job with `python -m app.create_admin`, configured to use the production `DATABASE_URL` and `SUPER_ADMIN_EMAIL`. The command prompts for a password; alternatively, set `SUPER_ADMIN_PASSWORD` temporarily in that environment. Do not pass the password as a command-line argument. Remove the temporary password and database environment after seeding.
+6. Create an internet-facing Application Load Balancer and an ECS Fargate service. Route HTTPS traffic to container port `8080`, configure the target group health check path as `/health`, and use an ACM certificate for a custom API hostname if you have one. The service must be publicly reachable for Vercel's rewrite, while protected API endpoints remain behind the app's session authentication. Fargate services use ALB/NLB target groups with target type `ip`. [Fargate networking](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html)
+7. Run migrations as a one-off ECS task using the same task definition and environment/secrets, overriding the container command to `alembic upgrade head`. Confirm it succeeds before sending traffic to a release. ECS supports standalone tasks for one-time jobs. [ECS standalone tasks](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/standalone-tasks.html)
+8. Update both API destinations in `frontend/vercel.json` to the ALB/custom API hostname, then deploy the Vercel frontend. Keep the browser API base as `/api/v1`; the same-origin rewrite preserves the session-cookie flow. To switch back to Render, restore the previous Render hostname.
+9. Seed the super admin once using a trusted ECS one-off task configured with the production database and `SUPER_ADMIN_EMAIL`, with command `python -m app.create_admin`. The command prompts for the password. Do not pass it as a command-line argument.
 
-The build uploads the model from your local checkout because it is Git-ignored. A build from a Git-only source that does not contain the model will produce an image without scoring readiness. Check `/health` after deployment; it should report `artifact_loaded: true`.
+Check the API's `/health` endpoint after deployment; it should report `artifact_loaded: true`. Review ECS, ALB, ECR, CloudWatch, Secrets Manager, data transfer, and database costs after launch; AWS usage is billed by service, so configure AWS Budgets and alerts before production traffic.
 
-Cloud Run's free tier applies within its published monthly compute/request allowances. Artifact Registry storage, internet egress, and usage beyond those allowances can add charges. Set a billing budget alert and review actual usage after the first deployment.
+### CI/CD
+
+The existing GitHub Actions workflow in `.github/workflows/ci.yml` runs backend tests and builds the frontend; it does not deploy the API. For AWS deployments, add a GitHub Actions deployment workflow that builds and pushes a new ECR image, runs the migration task, then updates the ECS service and waits for it to become healthy. Authenticate GitHub Actions to AWS with OIDC and a narrowly scoped IAM role instead of storing long-lived AWS access keys. [AWS GitHub OIDC guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+
+The model artifact is excluded from Git, so automated builds must fetch it from a private S3 bucket into `backend/models/` before `docker build`; grant the CI role read-only access to that object. The ECS task execution role separately reads runtime secrets. Keep both roles scoped to only the resources they need. If you want, the AWS deployment workflow and task-definition template can be added after the AWS account ID, region, ECR repository, ECS cluster, and service names are known.
 
 This backend connects to Supabase Postgres through SQLAlchemy, so it needs `DATABASE_URL`; it does not need a Supabase anon key or `service_role` key.
 
 Migration `0003_enable_rls` enables row-level security on the application tables without adding client policies. This intentionally denies table access through Supabase's Data API; all browser access must go through the authenticated FastAPI API. Supabase's `postgres` database owner bypasses RLS, so the backend still depends on its authentication and run-ownership checks. Keep `DATABASE_URL` server-side and never put it in a `VITE_` frontend variable. Supabase documents that enabled RLS with no matching policies denies Data API row access, while the table owner can still access rows in the SQL editor: [RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security), [tables guide](https://supabase.com/docs/guides/database/tables).
 
-The trusted model artifact is Git-ignored. Keep a local copy for Cloud Run builds, or use a secured artifact-delivery pipeline; do not commit the model to Git.
+The trusted model artifact is Git-ignored. Keep a local copy for manual image builds or use a secured artifact-delivery pipeline; do not commit the model to Git.
 
 Raw uploaded files are not stored by default. JSON requests are never written as upload files. The artifact is loaded once at startup. `/health` reports package-version differences from the model card as warnings; mismatches do not stop startup.
 

@@ -46,6 +46,6 @@ GitHub Actions runs the backend test suite and frontend production build on ever
 
 ## Run services separately
 
-For backend setup, Supabase/SQLite configuration, migrations, API routes, tests, and Render deployment, follow [backend/README.md](backend/README.md).
+For backend setup, Supabase/SQLite configuration, migrations, API routes, tests, and Render or AWS ECS deployment, follow [backend/README.md](backend/README.md).
 
 For frontend development, run the backend first, then follow [frontend/README.md](frontend/README.md). Vite proxies API requests to the local backend.

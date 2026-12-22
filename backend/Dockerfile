@@ -15,8 +15,8 @@ COPY requirements.txt ./requirements.txt
 RUN python -m pip install --upgrade pip \
     && python -m pip install -r requirements.txt
 
-# The local Cloud Build context includes the trusted model artifact while Git
-# continues to ignore it. See .gcloudignore and the Cloud Run deployment guide.
+# Include the trusted model artifact in the container image while Git continues
+# to ignore it. See the backend deployment guide for private artifact handling.
 COPY . .
 
 RUN chown -R 10001:10001 /app

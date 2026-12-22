@@ -88,6 +88,7 @@ def _pad_generic_response(started_at: float) -> None:
 def signup_request(
     body: EmailBody,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     started_at = time.perf_counter()
@@ -98,6 +99,7 @@ def signup_request(
         return {"message": GENERIC_SIGNUP_MESSAGE}
 
     user = db.scalar(select(User).where(User.email == email))
+    created = False
     if user is None:
         user = User(
             id=str(uuid4()), email=email, role="user", status="pending", token_version=0,
@@ -108,11 +110,27 @@ def signup_request(
             db.flush()
             write_audit(db, "signup_requested", target_user_id=user.id, request=request)
             db.commit()
+            created = True
         except IntegrityError:
             db.rollback()
     else:
         write_audit(db, "signup_requested", target_user_id=user.id, request=request)
         db.commit()
+    if created:
+        admins = db.scalars(
+            select(User).where(User.role.in_(("admin", "super_admin")), User.status == "active")
+        ).all()
+        review_url = settings.frontend_base_url.rstrip("/")
+        safe_email = html.escape(email)
+        for admin in admins:
+            queue_email(
+                background_tasks,
+                admin.email,
+                "New Perwer sign-up request",
+                f"A new sign-up request was submitted by {email}. Review it in the admin dashboard: {review_url}",
+                f'<p>A new sign-up request was submitted by <strong>{safe_email}</strong>.</p>'
+                f'<p><a href="{html.escape(review_url, quote=True)}">Open Perwer to review the request</a></p>',
+            )
     _pad_generic_response(started_at)
     return {"message": GENERIC_SIGNUP_MESSAGE}
 

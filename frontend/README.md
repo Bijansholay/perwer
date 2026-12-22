@@ -11,7 +11,7 @@ A small React/Vite client for the FastAPI service (Node.js 22.12 or newer). The 
 
 Predictor's manual-entry flow uses the stateless explanation endpoint. Its file-upload flow saves a scoring run and lets the user open a site's analytics. Watchlist owns multi-site upload, ranked results, and browsing saved runs.
 
-All browser API requests use the same origin. Locally, Vite forwards `/api` and `/health` to the API. On Vercel, `vercel.json` rewrites those paths to the Render API without changing the browser URL. Mutating requests receive the `X-Requested-With: perwer` CSRF header from the central API client. A 401 from a protected route returns the app to Sign in. Admin navigation visibility uses `/auth/me`; the backend independently enforces authorization.
+All browser API requests use the same origin. Locally, Vite forwards `/api` and `/health` to the API. On Vercel, `vercel.json` rewrites those paths to the selected public API origin (Render or AWS ECS) without changing the browser URL. Mutating requests receive the `X-Requested-With: perwer` CSRF header from the central API client. A 401 from a protected route returns the app to Sign in. Admin navigation visibility uses `/auth/me`; the backend independently enforces authorization.
 
 ## Development
 
@@ -24,7 +24,7 @@ Use `npm ci` when installing from the committed lockfile in CI or a clean checko
 
 For frontend development, start Redis and the backend separately from `../backend`, configure `DATABASE_URL`, `JWT_SECRET`, and `SUPER_ADMIN_EMAIL`, then run `uvicorn app.main:app --reload`. Vite proxies `/api` and `/health` to `http://127.0.0.1:8000`. Open `http://localhost:5173`.
 
-`VITE_API_URL` configures the API base URL for local customization; leave it as `/api/v1` when using the Vercel proxy. Never put secrets in a `VITE_` variable. For Vercel, set the project root to `frontend`, build with `npm run build`, and use `dist` as the output directory. Replace the placeholder Render hostname in `vercel.json` with the public Render API service hostname before deploying.
+`VITE_API_URL` configures the API base URL for local customization; leave it as `/api/v1` when using the Vercel proxy. Never put secrets in a `VITE_` variable. For Vercel, set the project root to `frontend`, build with `npm run build`, and use `dist` as the output directory. Point both API destinations in `vercel.json` to the public API hostname you are deploying to.
 
 Set `JWT_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `FRONTEND_BASE_URL`, and `COOKIE_SECURE` in the deployment environment. For local HTTP, set `COOKIE_SECURE=false`; production HTTPS must use `COOKIE_SECURE=true`.
 

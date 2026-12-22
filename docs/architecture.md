@@ -17,7 +17,7 @@ backend/app (FastAPI)
                                               backend/models/mast_warning_model.joblib
 ```
 
-Vercel serves the production frontend and rewrites same-origin API requests to the Render-hosted FastAPI service. Locally, Vite proxies requests to Uvicorn. Authentication uses an HttpOnly, SameSite=Strict cookie; the browser never reads the signed session token. Mutating requests include the CSRF header. Redis backs rate limits and Resend delivers account email links.
+Vercel serves the production frontend and rewrites same-origin API requests to the selected public FastAPI service (Render or AWS ECS on Fargate). Locally, Vite proxies requests to Uvicorn. Authentication uses an HttpOnly, SameSite=Strict cookie; the browser never reads the signed session token. Mutating requests include the CSRF header. Redis backs rate limits and Resend delivers account email links.
 
 Approved sign-ups receive the `user` role. `SUPER_ADMIN_EMAIL` identifies the sole primary super admin, seeded by `python -m app.create_admin`. The super admin can create regular admins through the protected admin API/UI; regular admins cannot create or manage admin accounts. Admin MFA is deferred. Rejected email addresses stay attached to their rejected account and cannot submit another request. Change this policy before launch if rejected applicants should be allowed to reapply.
 
