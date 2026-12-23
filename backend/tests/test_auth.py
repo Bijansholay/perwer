@@ -180,7 +180,10 @@ def test_redis_failure_fails_closed_for_auth(client, monkeypatch):
     assert response.json()["error"]["code"] == "RATE_LIMIT_UNAVAILABLE"
 
 
-def test_model_card_is_admin_only(client, test_database):
+def test_model_card_is_admin_only(client, test_database, monkeypatch):
+    from app.routers import model
+
+    monkeypatch.setattr(model, "load_artifact", lambda: {"card": {"name": "test model"}, "demo": False})
     _user_id, user_cookie = _make_user(
         test_database, email="analyst@example.com", status="active", password="UserPassword!2026"
     )
