@@ -65,6 +65,7 @@ export function listRuns(page = 1, pageSize = 10) {
   return request(`/runs?page=${page}&page_size=${pageSize}`);
 }
 export function getRun(runId) { return request(`/runs/${encodeURIComponent(runId)}`); }
+export function deleteRun(runId) { return request(`/runs/${encodeURIComponent(runId)}`, { method: 'DELETE' }); }
 export function getSite(runId, siteId) {
   return request(`/runs/${encodeURIComponent(runId)}/sites/${encodeURIComponent(siteId)}`);
 }

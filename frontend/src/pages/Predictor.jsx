@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { explainRows, getManualForm, getSite, scoreFile } from '../api/client.js';
 import SiteAnalytics from './SiteAnalytics.jsx';
-import { Upload, FileSpreadsheet, Edit3, ArrowRight, Loader2, AlertTriangle, Activity, Database } from 'lucide-react';
+import { FileSpreadsheet, Edit3, ArrowRight, Loader2, AlertTriangle, Download, Trash2, Check } from 'lucide-react';
 
-export default function Predictor({ meta, onError, onClearError, onRunCreated, rateLimited = false }) {
+export default function Predictor({ meta, onError, onClearError, onRunCreated, onDeleteRun, rateLimited = false }) {
   const [form, setForm] = useState(null);
   const [mode, setMode] = useState('upload'); // 'upload' | 'manual'
   const [busy, setBusy] = useState(false);
@@ -15,6 +15,19 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
   const [topology, setTopology] = useState('');
   const [dayCount, setDayCount] = useState(14);
   const [rows, setRows] = useState([]);
+
+  function exportRun() {
+    if (!run?.sites?.length) return;
+    const columns = ['Site', 'Date', 'Risk', 'Score (%)', 'Percentile', 'Activity', 'Main issue', 'Top factors'];
+    const values = run.sites.map((site) => [site.site, site.as_of, site.risk_level, site.risk_score_pct, site.percentile, site.unusual, site.main_area, (site.top_drivers || []).join('; ')]);
+    const csv = [columns, ...values].map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(file?.name || 'perwer-readings').replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '-')}-results.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   useEffect(() => {
     let active = true;
@@ -213,6 +226,12 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
           )}
 
           {run && (
+            <>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5E7C0A] bg-[#5E7C0A]/10 px-3 py-1.5 rounded-xl"><Check className="w-3.5 h-3.5" />Saved to Past uploads</span>
+              <button type="button" onClick={exportRun} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-white px-3 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />Export readings CSV</button>
+              <button type="button" onClick={async () => { if (await onDeleteRun?.(run.run_id)) setRun(null); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 bg-white px-3 py-1.5 rounded-xl border border-red-200 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />Delete result</button>
+            </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-4 bg-gray-50 p-6 rounded-2xl border border-gray-100 min-w-0">
               <label className="flex flex-col space-y-1 text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 min-w-0">
                 <span>Choose a site</span>
@@ -237,6 +256,7 @@ export default function Predictor({ meta, onError, onClearError, onRunCreated, r
                 <ArrowRight className="w-4 h-4 text-[#E5CF00]" />
               </button>
             </div>
+            </>
           )}
         </section>
       ) : (

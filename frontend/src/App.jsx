@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getCurrentUser, getMeta, getModelCard, getRun, getSite, listRuns, logoutUser, scoreFile } from './api/client.js';
+import { getCurrentUser, getMeta, getModelCard, getRun, getSite, listRuns, logoutUser, scoreFile, deleteRun } from './api/client.js';
 import ModelCard from './pages/ModelCard.jsx';
 import Predictor from './pages/Predictor.jsx';
 import SiteAnalytics from './pages/SiteAnalytics.jsx';
@@ -100,6 +100,16 @@ export default function App() {
     try { setRuns((await listRuns()).runs || []); } catch (err) { setError(err.message); }
   }
 
+  async function handleDeleteRun(runId) {
+    if (!window.confirm('Delete this saved result and its uploaded file? This cannot be undone.')) return false;
+    try {
+      await deleteRun(runId);
+      if (run?.run_id === runId) setRun(null);
+      await refreshRuns();
+      return true;
+    } catch (err) { setError(err.message); return false; }
+  }
+
   async function handleUpload(file) {
     setBusy(true);
     setError('');
@@ -143,9 +153,9 @@ export default function App() {
   const renderContent = () => {
     switch (page) {
       case 'model':
-        return isAdmin ? <ModelCard card={card} meta={meta} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} rateLimited={rateLimitRemaining > 0} />;
+        return isAdmin ? <ModelCard card={card} meta={meta} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} onDeleteRun={handleDeleteRun} rateLimited={rateLimitRemaining > 0} />;
       case 'admin':
-        return isAdmin ? <AdminDashboard userRole={user.role} onError={setError} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} rateLimited={rateLimitRemaining > 0} />;
+        return isAdmin ? <AdminDashboard userRole={user.role} onError={setError} /> : <Predictor meta={meta} onError={setError} onClearError={() => setError('')} onDeleteRun={handleDeleteRun} rateLimited={rateLimitRemaining > 0} />;
       case 'watchlist':
         return (
           <Watchlist
@@ -156,11 +166,13 @@ export default function App() {
             rateLimited={rateLimitRemaining > 0}
             onUpload={handleUpload}
             onSelect={selectSite}
+            onDeleteRun={handleDeleteRun}
             onOpenRun={async (runId) => {
               try {
                 const loaded = await getRun(runId);
                 setRun(loaded);
                 setPage('watchlist');
+                return loaded;
               } catch (err) { setError(err.message); }
             }}
           />
@@ -176,6 +188,7 @@ export default function App() {
             onError={setError}
             onClearError={() => setError('')}
             onRunCreated={refreshRuns}
+            onDeleteRun={handleDeleteRun}
             rateLimited={rateLimitRemaining > 0}
           />
         );

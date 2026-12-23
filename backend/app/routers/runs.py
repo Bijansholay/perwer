@@ -2,12 +2,15 @@ from __future__ import annotations
 
 from datetime import timezone
 
-from fastapi import APIRouter, Depends, Query
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user
 from app.db import get_db
+from app.config import settings
 from app.models_db import Run, SiteResult, User
 from app.serializers import to_jsonable
 from app.validation import APIError
@@ -105,6 +108,25 @@ def get_run(run_id: str, db: Session = Depends(get_db), user: User = Depends(get
             "sites": [_site_summary(row) for row in site_rows],
         }
     )
+
+
+@router.delete("/runs/{run_id}", status_code=204)
+def delete_run(run_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    run = db.get(Run, run_id)
+    if run is None:
+        raise APIError(404, "RUN_NOT_FOUND", f"Run '{run_id}' was not found.", {"run_id": run_id})
+    if user.role not in {"admin", "super_admin"} and run.owner_id != user.id:
+        raise APIError(403, "FORBIDDEN", "You do not have access to this run.")
+    if settings.store_uploads and run.source == "file":
+        upload_dir = Path("storage") / "uploads" / run.id
+        if upload_dir.exists():
+            for path in upload_dir.iterdir():
+                if path.is_file():
+                    path.unlink()
+            upload_dir.rmdir()
+    db.delete(run)
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/runs/{run_id}/sites/{site_id:path}")

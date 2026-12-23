@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import RiskBadge from '../components/RiskBadge.jsx';
 import UploadBox from '../components/UploadBox.jsx';
-import { Search, Filter, AlertTriangle, Database, Activity, ArrowUpRight } from 'lucide-react';
+import { Search, AlertTriangle, Activity, ArrowUpRight, Download, Trash2, Check } from 'lucide-react';
 
 function Stat({ label, value, level, meta }) {
   const color = (meta?.levels || []).find((item) => item.level === level)?.color;
@@ -16,12 +16,24 @@ function Stat({ label, value, level, meta }) {
   );
 }
 
-export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSelect, onOpenRun, rateLimited = false }) {
+export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSelect, onOpenRun, onDeleteRun, rateLimited = false }) {
   const [riskFilter, setRiskFilter] = useState('All');
   const [unusualFilter, setUnusualFilter] = useState('All');
   const [query, setQuery] = useState('');
   
   const summary = run?.summary;
+
+  function exportRun(item) {
+    const columns = ['Site', 'Date', 'Risk', 'Score (%)', 'Percentile', 'Activity', 'Main issue', 'Top factors'];
+    const rows = (item?.sites || []).map((site) => [site.site, site.as_of, site.risk_level, site.risk_score_pct, site.percentile, site.unusual, site.main_area, (site.top_drivers || []).join('; ')]);
+    const csv = [columns, ...rows].map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(item.filename || 'perwer-readings').replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '-')}-results.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   // Filter visible sites based on search query, risk level, and unusual behavior
   const visibleSites = useMemo(() => (run?.sites || []).filter((site) =>
@@ -76,9 +88,12 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
                 </p>
                 <h2 className="text-xl font-heading font-bold text-[#111111]">Sites by risk</h2>
               </div>
-              <span className="text-xs font-semibold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/60 flex-shrink-0">
-                {visibleSites.length} of {run.sites?.length || 0} sites
-              </span>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5E7C0A] bg-[#5E7C0A]/10 px-3 py-1.5 rounded-xl"><Check className="w-3.5 h-3.5" />Saved</span>
+                <button type="button" onClick={() => exportRun(run)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-white px-3 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />Export CSV</button>
+                <button type="button" onClick={() => onDeleteRun?.(run.run_id)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 bg-white px-3 py-1.5 rounded-xl border border-red-200 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />Delete</button>
+                <span className="text-xs font-semibold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/60">{visibleSites.length} of {run.sites?.length || 0} sites</span>
+              </div>
             </div>
 
             {/* Input Warnings Banner */}
@@ -204,23 +219,24 @@ export default function Watchlist({ meta, run, runs = [], busy, onUpload, onSele
         {runs.length ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 min-w-0">
             {runs.map((item) => (
-              <button 
+              <div
                 key={item.run_id} 
-                className="flex items-center justify-between p-4 bg-gray-50 hover:bg-[#E5CF00]/10 border border-gray-200/60 hover:border-[#E5CF00] rounded-2xl transition-all text-left group min-w-0"
-                onClick={() => onOpenRun(item.run_id)}
+                className="flex items-center gap-2 p-3 bg-gray-50 border border-gray-200/60 rounded-2xl min-w-0"
               >
-                <div className="space-y-1 truncate pr-2 min-w-0 flex-1">
+                <button type="button" className="space-y-1 truncate pr-2 min-w-0 flex-1 text-left group" onClick={() => onOpenRun(item.run_id)}>
                   <p className="text-sm font-bold text-[#111111] truncate group-hover:text-[#5E7C0A] transition-colors">
                     {item.filename || 'Manual entry'}
                   </p>
                   <p className="text-xs text-gray-400 truncate">{item.created_at} · {item.sites} sites</p>
-                </div>
+                </button>
                 <div className="text-right flex-shrink-0">
                   <span className="inline-block bg-white border border-gray-200 px-2.5 py-1 rounded-xl text-xs font-semibold text-gray-700 shadow-sm">
                     {item.high} high · {item.elevated} elevated
                   </span>
                 </div>
-              </button>
+                <button type="button" aria-label={`Export ${item.filename || 'run'} as CSV`} onClick={async () => exportRun(await onOpenRun(item.run_id))} className="p-2 text-gray-600 hover:bg-white rounded-lg" title="Export CSV"><Download className="w-4 h-4" /></button>
+                <button type="button" aria-label={`Delete ${item.filename || 'run'}`} onClick={() => onDeleteRun?.(item.run_id)} className="p-2 text-red-700 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 className="w-4 h-4" /></button>
+              </div>
             ))}
           </div>
         ) : (
